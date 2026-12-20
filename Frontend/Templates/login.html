@@ -71,6 +71,7 @@
 
         <div class="auth-form-wrap">
 
+            {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="server-message {{ category }}-message">{{ message }}</div>{% endfor %}{% endwith %}{% if error %}<div class="server-message error-message">{{ error }}</div>{% endif %}
             <div class="welcome-text">
                 <p class="welcome-label">WELCOME BACK</p>
 
@@ -215,7 +216,7 @@
 
                     Don't have an account?
 
-                    <a href="#" id="registerLink">
+                    <a href="{{ url_for('register') }}" id="registerLink">
                         Create an account
                     </a>
 
