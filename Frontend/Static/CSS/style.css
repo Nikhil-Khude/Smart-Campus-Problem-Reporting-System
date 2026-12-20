@@ -1,6 +1,6 @@
-/* ==============================
-   GLOBAL SETTINGS
-================================ */
+/* =========================================
+   1. GLOBAL SETTINGS
+========================================= */
 
 * {
     margin: 0;
@@ -22,6 +22,9 @@
     --line: #e6e3dc;
     --surface: #fffdfa;
     --canvas: #f5f3ee;
+
+    --error: #dc3545;
+    --success: #218047;
 }
 
 body {
@@ -31,9 +34,9 @@ body {
 }
 
 
-/* ==============================
-   MAIN PAGE
-================================ */
+/* =========================================
+   2. MAIN PAGE
+========================================= */
 
 .auth-page {
     width: 100%;
@@ -49,15 +52,14 @@ body {
 }
 
 
-/* ==============================
-   LEFT BRANDING SECTION
-================================ */
+/* =========================================
+   3. LEFT BRANDING SECTION
+========================================= */
 
 .auth-brand {
     position: relative;
 
     background: var(--navy);
-
     color: white;
 
     padding: 45px 55px;
@@ -187,7 +189,7 @@ body {
 
     border-radius: 50%;
 
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .orb-one {
@@ -219,9 +221,9 @@ body {
 }
 
 
-/* ==============================
-   RIGHT LOGIN SECTION
-================================ */
+/* =========================================
+   4. RIGHT LOGIN / REGISTER SECTION
+========================================= */
 
 .auth-panel {
     background: var(--surface);
@@ -276,9 +278,9 @@ body {
 }
 
 
-/* ==============================
-   ROLE SELECTION
-================================ */
+/* =========================================
+   5. ROLE SELECTION
+========================================= */
 
 .field-label {
     display: block;
@@ -352,9 +354,9 @@ body {
 }
 
 
-/* ==============================
-   FORM INPUTS
-================================ */
+/* =========================================
+   6. FORM INPUTS
+========================================= */
 
 .form-group {
     margin-bottom: 17px;
@@ -392,16 +394,16 @@ body {
 }
 
 
-/* ==============================
-   PASSWORD FIELD
-================================ */
+/* =========================================
+   7. PASSWORD FIELD AND EYE ICON
+========================================= */
 
 .password-wrapper {
     position: relative;
 }
 
 .password-wrapper input {
-    padding-right: 45px;
+    padding-right: 48px;
 }
 
 .toggle-password {
@@ -442,9 +444,9 @@ body {
 }
 
 
-/* ==============================
-   REMEMBER / FORGOT PASSWORD
-================================ */
+/* =========================================
+   8. REMEMBER ME / FORGOT PASSWORD
+========================================= */
 
 .form-options {
     display: flex;
@@ -487,9 +489,9 @@ body {
 }
 
 
-/* ==============================
-   LOGIN BUTTON
-================================ */
+/* =========================================
+   9. LOGIN / REGISTER BUTTON
+========================================= */
 
 .login-button {
     width: 100%;
@@ -528,9 +530,9 @@ body {
 }
 
 
-/* ==============================
-   ROLE REGISTRATION MESSAGES
-================================ */
+/* =========================================
+   10. ROLE REGISTRATION MESSAGES
+========================================= */
 
 .auth-switch {
     text-align: center;
@@ -570,9 +572,9 @@ body {
 }
 
 
-/* ==============================
-   SECURITY NOTE
-================================ */
+/* =========================================
+   11. SECURITY NOTE
+========================================= */
 
 .security-note {
     display: flex;
@@ -594,9 +596,135 @@ body {
 }
 
 
-/* ==============================
-   RESPONSIVE DESIGN
-================================ */
+/* =========================================
+   12. VALIDATION ERROR MESSAGES
+========================================= */
+
+.field-error {
+    display: block;
+
+    color: var(--error);
+
+    font-size: 11px;
+
+    margin-top: 6px;
+
+    line-height: 1.4;
+}
+
+.password-hint {
+    display: block;
+
+    color: #9295a1;
+
+    font-size: 10px;
+
+    line-height: 1.5;
+
+    margin-top: 7px;
+}
+
+
+/* SERVER ERROR / SUCCESS MESSAGES */
+
+.server-message {
+    padding: 11px 13px;
+
+    border-radius: 8px;
+
+    font-size: 12px;
+
+    margin-bottom: 16px;
+}
+
+.error-message {
+    background: #fff0f0;
+
+    color: #c62828;
+
+    border: 1px solid #ffd1d1;
+}
+
+.success-message {
+    background: #eaf8ef;
+
+    color: var(--success);
+
+    border: 1px solid #c8ebd3;
+}
+
+
+/* =========================================
+   13. INPUT VALIDATION STATES
+========================================= */
+
+.form-group input:focus {
+    border-color: var(--violet);
+
+    box-shadow: 0 0 0 3px rgba(103, 86, 216, 0.10);
+}
+
+.form-group input:disabled {
+    background: #f5f5f5;
+
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   14. REGISTRATION PAGE SPACING
+========================================= */
+
+#registerForm .form-group {
+    margin-bottom: 14px;
+}
+
+#registerForm .password-hint {
+    max-width: 100%;
+}
+
+#registerForm .form-options {
+    margin-top: 12px;
+    margin-bottom: 12px;
+}
+
+#registerForm .remember-option {
+    align-items: flex-start;
+
+    line-height: 1.5;
+}
+
+#registerForm .login-button {
+    margin-top: 8px;
+}
+
+
+/* =========================================
+   15. ACCESSIBILITY
+========================================= */
+
+.auth-role-card:focus-within {
+    outline: 2px solid var(--violet);
+
+    outline-offset: 2px;
+}
+
+.login-button:focus-visible {
+    outline: 3px solid rgba(103, 86, 216, 0.3);
+
+    outline-offset: 3px;
+}
+
+.toggle-password:focus-visible {
+    outline: 2px solid var(--violet);
+
+    outline-offset: 2px;
+}
+
+
+/* =========================================
+   16. RESPONSIVE DESIGN
+========================================= */
 
 @media (max-width: 1000px) {
 
@@ -623,6 +751,7 @@ body {
 
     .auth-page {
         height: auto;
+
         min-height: 100vh;
 
         grid-template-columns: 1fr;
@@ -685,12 +814,24 @@ body {
         font-size: 23px;
     }
 
+    #registerForm .field-label {
+        font-size: 11px;
+    }
+
+    #registerForm .form-group {
+        margin-bottom: 12px;
+    }
+
+    #registerForm .password-hint {
+        font-size: 9px;
+    }
+
 }
 
 
-/* ==============================
-   DESKTOP HEIGHT ADJUSTMENT
-================================ */
+/* =========================================
+   17. DESKTOP HEIGHT ADJUSTMENT
+========================================= */
 
 @media (min-width: 851px) and (max-height: 750px) {
 
@@ -717,6 +858,27 @@ body {
 
     .security-note {
         margin-top: 18px;
+    }
+
+}
+
+
+/* =========================================
+   18. REGISTRATION PAGE ON SMALL SCREENS
+========================================= */
+
+@media (max-width: 450px) {
+
+    .auth-panel {
+        padding: 30px 18px;
+    }
+
+    .auth-form-wrap {
+        max-width: 100%;
+    }
+
+    #registerForm .login-button {
+        height: 44px;
     }
 
 }
