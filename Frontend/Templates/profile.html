@@ -1,0 +1,8 @@
+{% extends 'app_base.html' %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h1>My profile</h1><p class="page-intro">Your Smart Campus account details.</p></div></section>
+<section class="panel profile-panel">
+    <div class="profile-hero"><span class="profile-avatar">{{ account.full_name[:1]|upper }}</span><div><p class="eyebrow">{{ {'STUDENT':'STUDENT','ADMIN':'ADMINISTRATOR','WORKER':'CAMPUS WORKER'}.get(account.role, account.role) }}</p><h2>{{ account.full_name }}</h2><p>{{ account.institutional_email }}</p></div></div>
+    <div class="profile-fields"><div><span>Full name</span><strong>{{ account.full_name }}</strong></div><div><span>Institutional email</span><strong>{{ account.institutional_email }}</strong></div><div><span>Account role</span><strong>{{ {'STUDENT':'Student','ADMIN':'Administrator','WORKER':'Campus worker'}.get(account.role, account.role|title) }}</strong></div><div><span>Member since</span><strong>{{ account.created_at.strftime('%d %B %Y') if account.created_at else '—' }}</strong></div></div>
+</section>
+{% endblock %}

@@ -8,4 +8,13 @@ CREATE TABLE IF NOT EXISTS REPORT_IMAGE (image_id INT AUTO_INCREMENT PRIMARY KEY
 CREATE TABLE IF NOT EXISTS WORKER_ASSIGNMENT (assignment_id INT AUTO_INCREMENT PRIMARY KEY, report_id INT NOT NULL, worker_id INT NOT NULL, assigned_by INT NOT NULL, assigned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, due_at DATETIME NULL, assignment_status ENUM('ASSIGNED','IN_PROGRESS','COMPLETED') NOT NULL DEFAULT 'ASSIGNED', CONSTRAINT fk_assignment_report FOREIGN KEY(report_id) REFERENCES PROBLEM_REPORT(report_id), CONSTRAINT fk_assignment_worker FOREIGN KEY(worker_id) REFERENCES `USER`(user_id), CONSTRAINT fk_assignment_admin FOREIGN KEY(assigned_by) REFERENCES `USER`(user_id));
 CREATE TABLE IF NOT EXISTS ESCALATION_RECORD (escalation_id INT AUTO_INCREMENT PRIMARY KEY, report_id INT NOT NULL, escalated_by INT NOT NULL, reason TEXT NOT NULL, escalated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, status VARCHAR(30) NOT NULL DEFAULT 'OPEN', CONSTRAINT fk_escalation_report FOREIGN KEY(report_id) REFERENCES PROBLEM_REPORT(report_id), CONSTRAINT fk_escalation_user FOREIGN KEY(escalated_by) REFERENCES `USER`(user_id));
 CREATE TABLE IF NOT EXISTS EMAIL_NOTIFICATION (notification_id INT AUTO_INCREMENT PRIMARY KEY, report_id INT NOT NULL, user_id INT NOT NULL, sent_at DATETIME NULL, CONSTRAINT fk_notification_report FOREIGN KEY(report_id) REFERENCES PROBLEM_REPORT(report_id), CONSTRAINT fk_notification_user FOREIGN KEY(user_id) REFERENCES `USER`(user_id));
-INSERT IGNORE INTO CATEGORY(category_name,description) VALUES ('Electrical','Electrical faults and lighting'),('Plumbing','Water supply and leakage'),('Cleanliness','Waste and sanitation'),('Infrastructure','Building and furniture'),('Other','Other campus problems');
+INSERT IGNORE INTO CATEGORY(category_name,description) VALUES
+('Accessibility','Access barriers, ramps and mobility support'),
+('Cleaning','Waste, spills and sanitation'),
+('Electrical','Lighting, outlets and electrical faults'),
+('Grounds','Outdoor spaces, paths and landscaping'),
+('IT & equipment','Campus technology and shared equipment'),
+('Plumbing','Water supply, leaks and washrooms'),
+('Safety','Campus safety concerns and hazards'),
+('Infrastructure','Building, furniture and fixtures'),
+('Other','Other campus problems');

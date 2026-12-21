@@ -1,0 +1,9 @@
+{% extends 'app_base.html' %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">SERVICE TEAM</p><h1>Campus workers</h1><p class="page-intro">Workers with accounts in the campus reporting system.</p></div></section>
+<section class="panel report-centre-panel">
+    <div class="panel-heading workers-heading"><div><p class="eyebrow">WORKER ROSTER</p><h2>{{ workers|length }} {{ 'worker' if workers|length == 1 else 'workers' }}</h2></div><span class="roster-note">Worker accounts are managed by your system administrator.</span></div>
+    {% if workers %}<div class="report-table-wrap"><table class="report-table workers-table"><thead><tr><th>Worker</th><th>Institutional email</th><th>Account created</th><th>Access</th></tr></thead><tbody>{% for worker in workers %}<tr><td><span class="worker-name-cell"><span>{{ worker.full_name[:1]|upper }}</span><strong>{{ worker.full_name }}</strong></span></td><td>{{ worker.institutional_email }}</td><td>{{ worker.created_at.strftime('%d %b %Y') if worker.created_at else '—' }}</td><td><span class="worker-access-pill">Active account</span></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="panel-empty"><span class="empty-icon">♙</span><h3>No worker accounts yet</h3><p>Worker accounts will appear here after they are created in the system.</p></div>{% endif %}
+</section>
+{% endblock %}

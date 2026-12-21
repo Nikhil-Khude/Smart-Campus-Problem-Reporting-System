@@ -1,0 +1,8 @@
+{% extends 'app_base.html' %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">REPORT ACTIVITY</p><h1>Notifications</h1><p class="page-intro">Recent updates connected to reports you can access.</p></div></section>
+<section class="panel notifications-panel">
+    {% if items %}<div class="notification-list">{% for item in items %}<a class="notification-item" href="{{ url_for('report_detail', report_id=item.report.report_id) }}"><span class="notification-mark">{{ '✓' if item.report.status == 'RESOLVED' else '↗' }}</span><span class="notification-copy"><strong>{{ item.label }}</strong><span>{{ item.report.title }} · {{ item.report.status|replace('_',' ')|title }}</span></span><time>{{ item.time.strftime('%d %b · %H:%M') if item.time else 'Recently' }}</time></a>{% endfor %}</div>
+    {% else %}<div class="panel-empty"><span class="empty-icon">♧</span><h3>You’re all caught up</h3><p>New report activity will appear here.</p></div>{% endif %}
+</section>
+{% endblock %}

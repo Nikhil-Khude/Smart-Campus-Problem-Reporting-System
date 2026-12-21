@@ -1,0 +1,50 @@
+{% extends 'app_base.html' %}
+{% block content %}
+<section class="page-heading form-page-heading">
+    <div><p class="eyebrow">STUDENT PORTAL</p><h1>Report an issue</h1><p class="page-intro">Tell us what happened. A clear report helps the right team act sooner.</p></div>
+</section>
+{% if error %}<div class="notice error-notice">{{ error }}</div>{% endif %}
+<div class="report-form-layout">
+    <section class="panel report-form-panel">
+        <div class="form-panel-heading"><div><span class="form-step">01</span><div><h2>Issue details</h2><p>Fields marked <span class="required">*</span> are required.</p></div></div><span class="form-estimate">About 2 minutes</span></div>
+        <form id="reportForm" method="POST" action="{{ url_for('new_report') }}" enctype="multipart/form-data" class="report-form figma-report-form">
+            <label>Report title <span class="required">*</span><input type="text" name="title" maxlength="150" minlength="5" placeholder="e.g. Water leaking near the library entrance" required></label>
+            <div class="form-row">
+                <label>Category <span class="required">*</span><select name="category_id" required><option value="">Choose a category</option>{% for category in categories %}<option value="{{ category.category_id }}">{{ category.category_name }}</option>{% endfor %}</select></label>
+                <label>Priority <span class="required">*</span><select name="severity" required><option value="LOW">Low</option><option value="MEDIUM" selected>Normal</option><option value="HIGH">High</option><option value="CRITICAL">Urgent</option></select></label>
+            </div>
+            <label>Building <span class="required">*</span><select name="building" required><option value="">Select a building</option><option>Arts Building</option><option>Main Library</option><option>Science Centre</option><option>Student Union</option><option>West Hall</option></select></label>
+            <label>Specific location <span class="required">*</span><input type="text" name="location" maxlength="100" placeholder="Floor, room, entrance or nearby landmark" required></label>
+            <label>Description <span class="required">*</span><textarea name="description" rows="6" minlength="20" maxlength="3000" placeholder="Describe what is happening and anything the team should know to find it." required></textarea><small>At least 20 characters. Include details that will help the campus team locate the issue.</small></label>
+            <label>Case photo <span class="required">*</span><input type="file" name="image" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG or WebP · up to 10 MB</small></label>
+            <label class="urgent-check"><input type="checkbox" name="urgent_safety" value="yes"><span><strong>This issue may pose an immediate safety risk</strong><small>For immediate danger, contact campus emergency services directly.</small></span></label>
+            <div class="form-actions"><button class="button button-light" type="button" id="saveDraft">Save for later</button><button class="button button-primary" type="submit">Submit report <span>→</span></button></div>
+            <p class="draft-message" id="draftMessage" role="status"></p>
+        </form>
+    </section>
+    <aside class="form-guidance">
+        <div class="guidance-top"><span class="guidance-icon">✦</span><p class="eyebrow">HELP US HELP YOU</p><h2>What makes a useful report?</h2><p>Small details can make a big difference to the team responding.</p></div>
+        <ul class="guidance-list"><li><span>01</span><div><strong>Be specific</strong><p>Add a room number, floor or nearby landmark.</p></div></li><li><span>02</span><div><strong>Describe the impact</strong><p>Tell us how the issue affects people using the space.</p></div></li><li><span>03</span><div><strong>Add a clear photo</strong><p>A photo helps the right team understand what to bring.</p></div></li></ul>
+        <div class="emergency-note"><span>!</span><p><strong>Immediate danger?</strong><br>Contact campus emergency services instead of waiting for a report response.</p></div>
+    </aside>
+</div>
+<script>
+(() => {
+    const form = document.getElementById('reportForm');
+    const key = 'smart-campus-report-draft';
+    const message = document.getElementById('draftMessage');
+    const fields = ['title', 'category_id', 'severity', 'building', 'location', 'description'];
+    try {
+        const draft = JSON.parse(localStorage.getItem(key) || '{}');
+        fields.forEach(name => { if (draft[name] && form.elements[name]) form.elements[name].value = draft[name]; });
+    } catch (_) {}
+    document.getElementById('saveDraft').addEventListener('click', () => {
+        const draft = {};
+        fields.forEach(name => { draft[name] = form.elements[name].value; });
+        localStorage.setItem(key, JSON.stringify(draft));
+        message.textContent = 'Draft saved on this device. Your photo will need to be selected when you return.';
+    });
+    form.addEventListener('submit', () => localStorage.removeItem(key));
+})();
+</script>
+{% endblock %}
