@@ -134,7 +134,11 @@
 
 
             <!-- LOGIN FORM -->
-
+            {% if server_error %}
+<div class="server-message error-message">
+    {{ server_error }}
+</div>
+{% endif %}
             <form id="loginForm"
                   action="{{ url_for('login') }}"
                   method="POST"
