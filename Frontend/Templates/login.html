@@ -82,6 +82,7 @@
 
             <!-- ROLE SELECTION -->
             <form action="{{ url_for('login') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <label class="field-label">Select your role</label>
 
@@ -434,3 +435,4 @@
 
 </body>
 </html>
+

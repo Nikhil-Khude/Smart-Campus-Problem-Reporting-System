@@ -36,7 +36,7 @@
         <div class="sidebar-bottom">
             <a class="nav-link {{ 'is-active' if page == 'notifications' else '' }}" href="{{ url_for('notifications') }}"><span class="nav-icon">♧</span>Notifications</a>
             <a class="nav-link {{ 'is-active' if page == 'profile' else '' }}" href="{{ url_for('profile') }}"><span class="nav-icon">◉</span>My profile</a>
-            <form method="post" action="{{ url_for('logout') }}"><button class="nav-link signout-link" type="submit"><span class="nav-icon">↗</span>Sign out</button></form>
+            <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-link signout-link" type="submit"><span class="nav-icon">↗</span>Sign out</button></form>
         </div>
     </aside>
     <main class="app-main">
@@ -57,3 +57,4 @@
 </div>
 </body>
 </html>
+

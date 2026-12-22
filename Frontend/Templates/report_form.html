@@ -8,6 +8,7 @@
     <section class="panel report-form-panel">
         <div class="form-panel-heading"><div><span class="form-step">01</span><div><h2>Issue details</h2><p>Fields marked <span class="required">*</span> are required.</p></div></div><span class="form-estimate">About 2 minutes</span></div>
         <form id="reportForm" method="POST" action="{{ url_for('new_report') }}" enctype="multipart/form-data" class="report-form figma-report-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Report title <span class="required">*</span><input type="text" name="title" maxlength="150" minlength="5" placeholder="e.g. Water leaking near the library entrance" required></label>
             <div class="form-row">
                 <label>Category <span class="required">*</span><select name="category_id" required><option value="">Choose a category</option>{% for category in categories %}<option value="{{ category.category_id }}">{{ category.category_name }}</option>{% endfor %}</select></label>
@@ -48,3 +49,4 @@
 })();
 </script>
 {% endblock %}
+

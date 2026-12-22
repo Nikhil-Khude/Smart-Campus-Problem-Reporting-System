@@ -1,28 +1,138 @@
 import os
+import hashlib
+import hmac
+import secrets
 from datetime import date, datetime, timedelta
 from functools import wraps
 from pathlib import Path
 from uuid import uuid4
 
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
+from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.security import check_password_hash, generate_password_hash
-from werkzeug.utils import secure_filename
 
 from db import get_db_connection
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 UPLOAD_DIR = BASE_DIR / "Uploads"
-ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 MAX_IMAGE_SIZE = 10 * 1024 * 1024
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_WINDOW = timedelta(minutes=15)
+LOGIN_LOCK_TIME = timedelta(minutes=15)
 
 app = Flask(
     __name__,
     template_folder=str(BASE_DIR / "Frontend" / "Templates"),
     static_folder=str(BASE_DIR / "Frontend" / "Static"),
 )
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-this-secret-key")
+secret_key = os.getenv("SECRET_KEY", "")
+def validate_secret_key(value):
+    if len(value) < 32:
+        raise RuntimeError("Set SECRET_KEY in .env to a random value with at least 32 characters.")
+    return value
+
+app.config["SECRET_KEY"] = validate_secret_key(secret_key)
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_SIZE + 1024 * 1024
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.getenv("COOKIE_SECURE", "0").lower() in {"1", "true", "yes"}
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": lambda: session.setdefault("_csrf_token", secrets.token_urlsafe(32))}
+
+
+@app.before_request
+def validate_csrf_token():
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return None
+
+    expected = session.get("_csrf_token")
+    submitted = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+    if not expected or not submitted or not hmac.compare_digest(expected, submitted):
+        return "Invalid CSRF token.", 400
+    return None
+
+
+def login_attempt_key(secret, client_ip, email):
+    value = f"{client_ip}:{email.strip().lower()}".encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), value, hashlib.sha256).hexdigest()
+
+
+def login_is_locked(cursor, identifier, now=None):
+    cursor.execute("SELECT locked_until FROM AUTH_LOGIN_ATTEMPT WHERE identifier = %s", (identifier,))
+    attempt = cursor.fetchone()
+    return bool(attempt and attempt["locked_until"] and attempt["locked_until"] > (now or datetime.now()))
+
+
+def record_login_failure(cursor, identifier, now=None):
+    now = now or datetime.now()
+    cursor.execute(
+        "SELECT failed_attempts, first_attempt_at, locked_until FROM AUTH_LOGIN_ATTEMPT WHERE identifier = %s FOR UPDATE",
+        (identifier,),
+    )
+    attempt = cursor.fetchone()
+    if not attempt:
+        cursor.execute(
+            "INSERT INTO AUTH_LOGIN_ATTEMPT (identifier, failed_attempts, first_attempt_at) VALUES (%s, 1, %s)",
+            (identifier, now),
+        )
+        return
+
+    if attempt["first_attempt_at"] < now - LOGIN_WINDOW:
+        cursor.execute(
+            "UPDATE AUTH_LOGIN_ATTEMPT SET failed_attempts = 1, first_attempt_at = %s, locked_until = NULL WHERE identifier = %s",
+            (now, identifier),
+        )
+        return
+
+    failures = attempt["failed_attempts"] + 1
+    locked_until = now + LOGIN_LOCK_TIME if failures >= LOGIN_FAILURE_LIMIT else attempt["locked_until"]
+    cursor.execute(
+        "UPDATE AUTH_LOGIN_ATTEMPT SET failed_attempts = %s, locked_until = %s WHERE identifier = %s",
+        (failures, locked_until, identifier),
+    )
+
+
+def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
+    """Validate the image bytes and write a fresh, server-named copy."""
+    if not upload or not upload.filename:
+        raise ValueError("Choose an image to upload.")
+
+    upload.stream.seek(0, os.SEEK_END)
+    size = upload.stream.tell()
+    upload.stream.seek(0)
+    if size > MAX_IMAGE_SIZE:
+        raise ValueError("Image must be 10 MB or smaller.")
+
+    try:
+        with Image.open(upload.stream) as source:
+            if source.format not in {"PNG", "JPEG", "WEBP"}:
+                raise ValueError("Image must be PNG, JPG or WEBP.")
+            if source.width * source.height > 25_000_000:
+                raise ValueError("Image dimensions are too large.")
+            source.verify()
+
+        upload.stream.seek(0)
+        with Image.open(upload.stream) as source:
+            image = ImageOps.exif_transpose(source)
+            image.load()
+            image_format = source.format
+            if image_format == "JPEG" and image.mode not in {"RGB", "L"}:
+                image = image.convert("RGB")
+            elif image_format == "WEBP" and image.mode not in {"RGB", "RGBA"}:
+                image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
+
+            extension = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}[image_format]
+            filename = f"{uuid4().hex}.{extension}"
+            destination = Path(upload_dir)
+            destination.mkdir(parents=True, exist_ok=True)
+            image.save(destination / filename, format=image_format, optimize=True)
+            return filename
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+        raise ValueError("The uploaded file is not a valid image.") from error
 
 
 def close_db(cursor=None, connection=None):
@@ -46,6 +156,60 @@ def roles_required(*roles):
         return wrapped
 
     return decorate
+
+
+def can_view_report(role, user_id, owner_id, assigned_worker_ids=()):
+    if role == "ADMIN":
+        return True
+    if role == "STUDENT":
+        return user_id == owner_id
+    if role == "WORKER":
+        return user_id in assigned_worker_ids
+    return False
+
+
+def can_transition_status(current_status, next_status, role, has_assignment=False):
+    if role == "ADMIN":
+        admin_steps = {
+            "SUBMITTED": {"UNDER_REVIEW", "REJECTED", "ASSIGNED"},
+            "UNDER_REVIEW": {"UNDER_REVIEW", "REJECTED", "ASSIGNED"},
+            "ASSIGNED": {"ASSIGNED"},
+            "IN_PROGRESS": {"ASSIGNED"},
+        }
+        return next_status in admin_steps.get(current_status, set())
+    if role == "WORKER" and has_assignment:
+        return (current_status, next_status) in {
+            ("ASSIGNED", "IN_PROGRESS"),
+            ("IN_PROGRESS", "RESOLVED"),
+        }
+    return False
+
+
+def record_status_change(cursor, report_id, user_id, previous_status, next_status, note=None):
+    if previous_status == next_status:
+        return
+    cursor.execute(
+        "INSERT INTO REPORT_STATUS_HISTORY (report_id, changed_by, old_status, new_status, note) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        (report_id, user_id, previous_status, next_status, note),
+    )
+
+
+def fetch_status_history(report_id):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT history.old_status, history.new_status, history.note, history.changed_at, "
+            "staff.full_name AS changed_by_name FROM REPORT_STATUS_HISTORY history "
+            "LEFT JOIN `USER` staff ON staff.user_id = history.changed_by "
+            "WHERE history.report_id = %s ORDER BY history.changed_at, history.history_id",
+            (report_id,),
+        )
+        return cursor.fetchall()
+    finally:
+        close_db(cursor, connection)
 
 
 def get_categories():
@@ -123,17 +287,24 @@ def login():
     if not email or not password or not role:
         return render_template("login.html", error="Enter your email, password and select a valid role.")
 
+    identifier = login_attempt_key(app.config["SECRET_KEY"], request.remote_addr or "unknown", email)
     connection = cursor = None
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
+        if login_is_locked(cursor, identifier):
+            return render_template("login.html", error="Too many sign-in attempts. Try again in 15 minutes."), 429
         cursor.execute(
             "SELECT user_id, full_name, password_hash, role FROM `USER` WHERE institutional_email = %s",
             (email,),
         )
         user = cursor.fetchone()
         if not user or user["role"] != role or not check_password_hash(user["password_hash"], password):
+            record_login_failure(cursor, identifier)
+            connection.commit()
             return render_template("login.html", error="Invalid email, password or selected role.")
+        cursor.execute("DELETE FROM AUTH_LOGIN_ATTEMPT WHERE identifier = %s", (identifier,))
+        connection.commit()
         session.clear()
         session.permanent = True
         session.update(
@@ -292,9 +463,10 @@ def report_detail(report_id):
         if not report:
             return render_template("not_found.html", role=session["role"], page="reports", page_title="Report not found"), 404
         workers = fetch_workers() if session["role"] == "ADMIN" else []
+        history = fetch_status_history(report_id)
         return render_template(
             "report_detail.html", report=report, workers=workers, role=session["role"],
-            page="reports", page_title=f"Report #{report_id}",
+            history=history, page="reports", page_title=f"Report #{report_id}",
         )
     except Exception:
         app.logger.exception("Could not load report details")
@@ -389,7 +561,6 @@ def new_report():
     except ValueError:
         category_id = 0
     image = request.files.get("image")
-    extension = Path(image.filename).suffix.lower().lstrip(".") if image and image.filename else ""
 
     if len(title) < 5 or len(title) > 150:
         return show_form("Title must be 5–150 characters.")
@@ -403,18 +574,13 @@ def new_report():
         return show_form("Choose a valid severity.")
     if not any(category["category_id"] == category_id for category in categories):
         return show_form("Choose a valid category.")
-    if not image or not image.filename:
-        return show_form("Add a case photo so the campus team can identify the issue.")
-    if extension not in ALLOWED_IMAGE_EXTENSIONS:
-        return show_form("Image must be PNG, JPG or WEBP.")
-    image.stream.seek(0, os.SEEK_END)
-    image_size = image.stream.tell()
-    image.stream.seek(0)
-    if image_size > MAX_IMAGE_SIZE:
-        return show_form("Image must be 10 MB or smaller.")
+    try:
+        stored_name = save_uploaded_image(image)
+    except ValueError as error:
+        return show_form(str(error))
 
     connection = cursor = None
-    saved_path = None
+    saved_path = UPLOAD_DIR / stored_name
     try:
         connection = get_db_connection()
         cursor = connection.cursor()
@@ -423,11 +589,7 @@ def new_report():
             (session["user_id"], category_id, title, description, severity, location or None),
         )
         report_id = cursor.lastrowid
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-        safe_name = secure_filename(image.filename)
-        stored_name = f"{uuid4().hex}_{safe_name}"
-        saved_path = UPLOAD_DIR / stored_name
-        image.save(saved_path)
+        record_status_change(cursor, report_id, session["user_id"], None, "SUBMITTED", "Report submitted")
         cursor.execute(
             "INSERT INTO REPORT_IMAGE (report_id, image_path) VALUES (%s, %s)",
             (report_id, stored_name),
@@ -458,16 +620,20 @@ def review_report(report_id):
     connection = cursor = None
     try:
         connection = get_db_connection()
-        cursor = connection.cursor()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT status FROM PROBLEM_REPORT WHERE report_id = %s", (report_id,))
+        report = cursor.fetchone()
+        if not report or not can_transition_status(report["status"], status, "ADMIN"):
+            flash("This report can no longer be reviewed.", "error")
+            return redirect(url_for("report_detail", report_id=report_id))
+
         cursor.execute(
             "UPDATE PROBLEM_REPORT SET status = %s WHERE report_id = %s AND status IN ('SUBMITTED', 'UNDER_REVIEW')",
             (status, report_id),
         )
-        if cursor.rowcount == 0:
-            flash("This report can no longer be reviewed.", "error")
-        else:
-            connection.commit()
-            flash("Report marked as " + status.replace("_", " ").lower() + ".", "success")
+        record_status_change(cursor, report_id, session["user_id"], report["status"], status, "Admin review")
+        connection.commit()
+        flash("Report marked as " + status.replace("_", " ").lower() + ".", "success")
     except Exception:
         if connection:
             connection.rollback()
@@ -509,7 +675,7 @@ def assign_report(report_id):
             return redirect(url_for("dashboard"))
         cursor.execute("SELECT status FROM PROBLEM_REPORT WHERE report_id = %s", (report_id,))
         report = cursor.fetchone()
-        if not report or report["status"] in {"RESOLVED", "REJECTED"}:
+        if not report or not can_transition_status(report["status"], "ASSIGNED", "ADMIN"):
             flash("This report cannot be assigned.", "error")
             return redirect(url_for("dashboard"))
 
@@ -530,6 +696,7 @@ def assign_report(report_id):
                 (report_id, worker_id, session["user_id"], due_value),
             )
         cursor.execute("UPDATE PROBLEM_REPORT SET status = 'ASSIGNED' WHERE report_id = %s", (report_id,))
+        record_status_change(cursor, report_id, session["user_id"], report["status"], "ASSIGNED", "Assigned to a campus worker")
         connection.commit()
         flash("Report assigned to the worker.", "success")
     except Exception:
@@ -555,7 +722,9 @@ def update_assignment_status(assignment_id):
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT report_id, assignment_status FROM WORKER_ASSIGNMENT WHERE assignment_id = %s AND worker_id = %s",
+            "SELECT assignment.report_id, assignment.assignment_status, report.status AS report_status "
+            "FROM WORKER_ASSIGNMENT assignment JOIN PROBLEM_REPORT report ON report.report_id = assignment.report_id "
+            "WHERE assignment.assignment_id = %s AND assignment.worker_id = %s",
             (assignment_id, session["user_id"]),
         )
         assignment = cursor.fetchone()
@@ -565,13 +734,17 @@ def update_assignment_status(assignment_id):
         if assignment["assignment_status"] == "COMPLETED":
             flash("This task is already complete.", "error")
             return redirect(url_for("dashboard"))
-        if next_status == "COMPLETED" and assignment["assignment_status"] != "IN_PROGRESS":
+        report_status = "RESOLVED" if next_status == "COMPLETED" else "IN_PROGRESS"
+        if not can_transition_status(assignment["report_status"], report_status, "WORKER", True):
             flash("Mark the task in progress before completing it.", "error")
             return redirect(url_for("dashboard"))
 
-        report_status = "RESOLVED" if next_status == "COMPLETED" else "IN_PROGRESS"
         cursor.execute("UPDATE WORKER_ASSIGNMENT SET assignment_status = %s WHERE assignment_id = %s", (next_status, assignment_id))
         cursor.execute("UPDATE PROBLEM_REPORT SET status = %s WHERE report_id = %s", (report_status, assignment["report_id"]))
+        record_status_change(
+            cursor, assignment["report_id"], session["user_id"], assignment["report_status"], report_status,
+            "Worker marked task " + next_status.lower().replace("_", " "),
+        )
         connection.commit()
         flash("Task status updated.", "success")
     except Exception:
@@ -587,6 +760,30 @@ def update_assignment_status(assignment_id):
 @app.route("/uploads/<path:filename>")
 @roles_required("STUDENT", "ADMIN", "WORKER")
 def uploaded_file(filename):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT report.user_id AS owner_id, assignment.worker_id "
+            "FROM REPORT_IMAGE image JOIN PROBLEM_REPORT report ON report.report_id = image.report_id "
+            "LEFT JOIN WORKER_ASSIGNMENT assignment ON assignment.assignment_id = ("
+            "SELECT MAX(current_assignment.assignment_id) FROM WORKER_ASSIGNMENT current_assignment "
+            "WHERE current_assignment.report_id = report.report_id) "
+            "WHERE image.image_path = %s",
+            (Path(filename).name,),
+        )
+        report = cursor.fetchone()
+        if not report:
+            return render_template("not_found.html", role=session["role"], page="reports", page_title="Image not found"), 404
+        allowed = can_view_report(session["role"], session["user_id"], report["owner_id"], [report["worker_id"]] if report["worker_id"] else [])
+        if not allowed:
+            return "You do not have access to that image.", 403
+    except Exception:
+        app.logger.exception("Could not check image access")
+        return "Image is temporarily unavailable.", 500
+    finally:
+        close_db(cursor, connection)
     return send_from_directory(UPLOAD_DIR, filename)
 
 
@@ -614,3 +811,4 @@ def request_too_large(_error):
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=os.getenv("FLASK_DEBUG") == "1")
+

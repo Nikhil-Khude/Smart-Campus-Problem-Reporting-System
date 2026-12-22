@@ -140,6 +140,7 @@
                   action="{{ url_for('register') }}"
                   method="POST"
                   novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 {% if error %}
                 <div class="server-message error-message">
