@@ -1559,14 +1559,14 @@ body.app-body {
 }
 
 
-/* REFERENCE-MATCHED LAYERED CURVE FOR ALL AUTHENTICATION PAGES */
+/* REFERENCE-MATCHED S-CURVE FOR ALL AUTHENTICATION PAGES */
 .auth-page {
     position: relative;
     grid-template-columns: 51% 49%;
     isolation: isolate;
 }
 
-/* Keep the campus image panel beneath the curved white edge. */
+/* Keep the campus image visible beneath the curved ribbon. */
 .auth-brand {
     position: relative;
     z-index: 0;
@@ -1578,7 +1578,8 @@ body.app-body {
     z-index: 2;
 }
 
-/* The panel itself is transparent so the two curved layers can overlap it. */
+/* Purple/lavender ribbon: broad near the top, tight through the middle,
+   then gently opens again toward the bottom like the supplied reference. */
 .auth-panel {
     position: relative;
     z-index: 1;
@@ -1588,7 +1589,6 @@ body.app-body {
     background: transparent;
 }
 
-/* Soft lavender outer ribbon. Its changing inset makes the sweeping curve. */
 .auth-panel::before {
     content: "";
     position: absolute;
@@ -1597,53 +1597,56 @@ body.app-body {
     bottom: -1px;
     left: -190px;
     width: calc(100% + 190px);
-    background: linear-gradient(155deg, #e8ddff 0%, #c9a8ff 48%, #a77af0 100%);
+    background: linear-gradient(155deg, #6b35d5 0%, #a36bf0 48%, #7137dc 100%);
     clip-path: polygon(
-        29% 0%,
-        25% 8%,
-        21% 16%,
-        18% 24%,
-        16% 32%,
-        15% 40%,
-        15% 48%,
-        16% 56%,
-        18% 64%,
-        20% 72%,
-        23% 80%,
-        26% 88%,
-        29% 96%,
-        31% 100%,
+        22% 0%,
+        20% 7%,
+        18% 14%,
+        16% 21%,
+        14% 28%,
+        13% 35%,
+        12% 42%,
+        12% 49%,
+        13% 56%,
+        14% 63%,
+        16% 70%,
+        18% 77%,
+        20% 84%,
+        22% 91%,
+        23% 100%,
         100% 100%,
         100% 0%
     );
     pointer-events: none;
 }
 
-/* White inner sweep: narrowest at the middle, opening toward both ends. */
+/* White face of the curve. Its stronger S bend creates the sweeping
+   inward waist visible in the reference instead of a straight split. */
 .auth-panel::after {
     content: "";
     position: absolute;
     z-index: 1;
     top: -1px;
     bottom: -1px;
-    left: -170px;
-    width: calc(100% + 170px);
+    left: -190px;
+    width: calc(100% + 190px);
     background: #fffdfa;
     clip-path: polygon(
-        31% 0%,
-        27% 8%,
-        23% 16%,
-        20% 24%,
-        18% 32%,
-        17% 40%,
-        17% 48%,
-        18% 56%,
-        20% 64%,
-        22% 72%,
-        25% 80%,
-        28% 88%,
-        31% 96%,
-        33% 100%,
+        36% 0%,
+        33% 7%,
+        29% 14%,
+        25% 21%,
+        22% 28%,
+        20% 35%,
+        19% 42%,
+        19% 49%,
+        20% 56%,
+        21% 63%,
+        22% 70%,
+        23% 77%,
+        24% 84%,
+        25% 91%,
+        25% 100%,
         100% 100%,
         100% 0%
     );
@@ -1659,7 +1662,7 @@ body.app-body {
     text-align: center;
 }
 
-/* Keep the cap visible and slightly larger above the welcome heading. */
+/* Keep the graduation cap visible and slightly larger above the heading. */
 .auth-welcome-cap {
     display: flex;
     justify-content: center;
@@ -1681,18 +1684,14 @@ body.app-body {
         grid-template-columns: 49% 51%;
     }
 
-    .auth-panel::before {
+    .auth-panel::before,
+    .auth-panel::after {
         left: -150px;
         width: calc(100% + 150px);
     }
-
-    .auth-panel::after {
-        left: -132px;
-        width: calc(100% + 132px);
-    }
 }
 
-/* On mobile the panels stack; remove the vertical sweep and keep a soft join. */
+/* The panels stack on narrow screens, so remove the desktop S-curve. */
 @media (max-width: 850px) {
     .auth-page {
         grid-template-columns: 1fr;
