@@ -1,4 +1,5 @@
 import os
+import re
 import hashlib
 import hmac
 import secrets
@@ -260,6 +261,15 @@ def register():
         if cursor.fetchone():
             return render_template("register.html", error="An account with this email already exists.")
         cursor.execute(
+            "SELECT registration_id FROM WORKER_REGISTRATION WHERE institutional_email = %s",
+            (email,),
+        )
+        if cursor.fetchone():
+            return render_template(
+                "register.html",
+                error="This email is reserved for worker account setup. Choose Worker on the sign-in page.",
+            )
+        cursor.execute(
             "INSERT INTO `USER` (full_name, institutional_email, password_hash, role) VALUES (%s, %s, %s, 'STUDENT')",
             (full_name, email, generate_password_hash(password)),
         )
@@ -513,19 +523,136 @@ def notifications():
         return redirect(url_for("dashboard"))
 
 
-@app.route("/workers")
-@roles_required("ADMIN")
-def workers_page():
+@app.route("/workers/setup", methods=["GET", "POST"])
+def worker_setup():
+    if request.method == "GET":
+        return render_template("worker_setup.html")
+
+    full_name = request.form.get("full_name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not 2 <= len(full_name) <= 100:
+        return render_template("worker_setup.html", error="Enter a valid full name (2–100 characters).")
+    if len(email) > 150 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return render_template("worker_setup.html", error="Enter a valid email address.")
+    if not 8 <= len(password) <= 128:
+        return render_template("worker_setup.html", error="Password must be between 8 and 128 characters.")
+    if password != confirm_password:
+        return render_template("worker_setup.html", error="Passwords do not match.")
+
     connection = cursor = None
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT user_id, full_name, institutional_email, created_at FROM `USER` WHERE role = 'WORKER' ORDER BY full_name")
+        cursor.execute(
+            "SELECT registration_id FROM WORKER_REGISTRATION WHERE institutional_email = %s FOR UPDATE",
+            (email,),
+        )
+        registration = cursor.fetchone()
+        if not registration:
+            return render_template(
+                "worker_setup.html",
+                error="This email has not been added by an administrator.",
+            ), 403
+
+        cursor.execute("SELECT user_id FROM `USER` WHERE institutional_email = %s", (email,))
+        if cursor.fetchone():
+            return render_template(
+                "worker_setup.html",
+                error="An account already exists for this email. Contact your administrator.",
+            ), 409
+
+        cursor.execute(
+            "INSERT INTO `USER` (full_name, institutional_email, password_hash, role) "
+            "VALUES (%s, %s, %s, 'WORKER')",
+            (full_name, email, generate_password_hash(password)),
+        )
+        cursor.execute(
+            "DELETE FROM WORKER_REGISTRATION WHERE registration_id = %s",
+            (registration["registration_id"],),
+        )
+        connection.commit()
+        flash("Worker account created. You can now sign in.", "success")
+        return redirect(url_for("login"))
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Worker account setup failed")
+        return render_template(
+            "worker_setup.html",
+            error="Could not create the worker account. Please try again.",
+        ), 500
+    finally:
+        close_db(cursor, connection)
+
+
+@app.route("/workers", methods=["GET", "POST"])
+@roles_required("ADMIN")
+def workers_page():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        if len(email) > 150 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            flash("Enter a valid worker email address.", "error")
+            return redirect(url_for("workers_page"))
+
+        connection = cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM `USER` WHERE institutional_email = %s", (email,))
+            if cursor.fetchone():
+                flash("This email already belongs to an account.", "error")
+                return redirect(url_for("workers_page"))
+
+            cursor.execute(
+                "SELECT registration_id FROM WORKER_REGISTRATION WHERE institutional_email = %s",
+                (email,),
+            )
+            if cursor.fetchone():
+                flash("This email is already waiting for worker setup.", "error")
+                return redirect(url_for("workers_page"))
+
+            cursor.execute(
+                "INSERT INTO WORKER_REGISTRATION (institutional_email, added_by) VALUES (%s, %s)",
+                (email, session["user_id"]),
+            )
+            connection.commit()
+            flash("Worker email added. Ask them to choose Worker → Set Up Account and use this email.", "success")
+        except Exception:
+            if connection:
+                connection.rollback()
+            app.logger.exception("Could not add worker email")
+            flash("Could not add this worker email. Please try again.", "error")
+        finally:
+            close_db(cursor, connection)
+        return redirect(url_for("workers_page"))
+
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT user_id, full_name, institutional_email, created_at FROM `USER` "
+            "WHERE role = 'WORKER' ORDER BY full_name"
+        )
         workers = cursor.fetchall()
-        return render_template("workers.html", workers=workers, role=session["role"], page="workers", page_title="Campus workers")
+        cursor.execute(
+            "SELECT institutional_email, created_at FROM WORKER_REGISTRATION ORDER BY created_at DESC"
+        )
+        pending_workers = cursor.fetchall()
+        return render_template(
+            "workers.html",
+            workers=workers,
+            pending_workers=pending_workers,
+            role=session["role"],
+            page="workers",
+            page_title="Campus workers",
+        )
     except Exception:
         app.logger.exception("Could not load worker roster")
-        flash("Could not load the worker roster.", "error")
+        flash("Could not load the worker roster. Check the database setup.", "error")
         return redirect(url_for("dashboard"))
     finally:
         close_db(cursor, connection)
