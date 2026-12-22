@@ -142,7 +142,7 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
 
 
 def send_resolution_email(recipient_email, student_name, report_id, report_title):
-    """Send the student a plain-text update from the configured Smart Campus mailbox."""
+    """Send the student a report resolution summary through the configured mailbox."""
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_username = os.getenv("SMTP_USERNAME", "").strip()
@@ -155,17 +155,20 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         raise RuntimeError("The report does not have a student email address.")
 
     reference = f"SC-{report_id:04d}"
+    resolution_date = datetime.now().strftime("%d %B %Y")
     message = EmailMessage()
     message["Subject"] = f"Your campus report {reference} has been resolved"
     message["From"] = formataddr(("Smart Campus", sender_email))
     message["To"] = recipient_email
     message.set_content(
-        f"Hello {student_name},\n\n"
-        f"Your campus issue report has been marked as resolved.\n\n"
-        f"Report: {report_title}\n"
-        f"Reference: {reference}\n"
-        "Status: Resolved\n\n"
-        "Sign in to Smart Campus to view the update and any completion photo.\n\n"
+        f"Dear {student_name},\n\n"
+        "Your reported problem has been successfully resolved.\n\n"
+        "Report Details:\n\n"
+        f"- Report ID: {reference}\n"
+        f"- Issue: {report_title}\n"
+        "- Status: Resolved\n"
+        f"- Resolution Date: {resolution_date}\n\n"
+        "Please log in to Smart Campus to verify the resolution.\n\n"
         "Regards,\n"
         "Smart Campus"
     )
@@ -176,7 +179,6 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         smtp.ehlo()
         smtp.login(smtp_username, smtp_password)
         smtp.send_message(message)
-
 
 def record_email_notification(report_id, user_id):
     """Record a successfully sent report email for the notification history."""
