@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,7 +20,6 @@
 
 <div class="auth-page">
 
-    <!-- LEFT BRANDING SECTION -->
     <section class="auth-brand">
 
         <div class="brand-content">
@@ -30,7 +30,6 @@
             </div>
 
             <div class="brand-main">
-
                 <p class="brand-label">A BETTER CAMPUS, TOGETHER</p>
 
                 <h1>
@@ -41,7 +40,6 @@
                 <p class="brand-description">
                     A simple way to report campus issues, follow their progress and help make shared spaces better for everyone.
                 </p>
-
             </div>
 
             <div class="brand-quote">
@@ -63,13 +61,24 @@
     </section>
 
 
-    <!-- RIGHT LOGIN SECTION -->
     <main class="auth-panel">
 
         <div class="auth-form-wrap">
 
-            {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="server-message {{ category }}-message">{{ message }}</div>{% endfor %}{% endwith %}{% if error %}<div class="server-message error-message">{{ error }}</div>{% endif %}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="server-message {{ category }}-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            {% if error %}
+                <div class="server-message error-message">{{ error }}</div>
+            {% endif %}
+
             <div class="welcome-text">
+
                 <p class="welcome-label">WELCOME BACK</p>
 
                 <h2 id="loginHeading">Student login details</h2>
@@ -77,19 +86,28 @@
                 <p id="loginDescription">
                     Enter your institutional email and password.
                 </p>
+
             </div>
 
 
-            <!-- ROLE SELECTION -->
-            <form action="{{ url_for('login') }}" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <form action="{{ url_for('login') }}"
+                  method="POST"
+                  id="loginForm"
+                  novalidate>
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+
+                <!-- ROLE SELECTION -->
 
                 <label class="field-label">Select your role</label>
 
                 <div class="auth-role-options">
 
-                    <!-- STUDENT -->
                     <label class="auth-role-card selected">
+
                         <input type="radio"
                                name="role"
                                value="Student"
@@ -97,34 +115,40 @@
 
                         <span class="role-icon">🎓</span>
                         <span class="role-name">Student</span>
+
                     </label>
 
 
-                    <!-- WORKER -->
                     <label class="auth-role-card">
+
                         <input type="radio"
                                name="role"
                                value="Worker">
 
                         <span class="role-icon">🛠️</span>
                         <span class="role-name">Campus worker</span>
+
                     </label>
 
 
-                    <!-- ADMIN -->
                     <label class="auth-role-card">
+
                         <input type="radio"
                                name="role"
                                value="Administrator">
 
                         <span class="role-icon">🛡️</span>
                         <span class="role-name">Administrator</span>
+
                     </label>
 
                 </div>
 
+                <small class="field-error" id="roleError"></small>
+
 
                 <!-- EMAIL -->
+
                 <div class="form-group">
 
                     <label for="email" class="field-label">
@@ -139,10 +163,13 @@
                         autocomplete="username"
                         required>
 
+                    <small class="field-error" id="emailError"></small>
+
                 </div>
 
 
                 <!-- PASSWORD -->
+
                 <div class="form-group">
 
                     <label for="password" class="field-label">
@@ -184,10 +211,13 @@
 
                     </div>
 
+                    <small class="field-error" id="passwordError"></small>
+
                 </div>
 
 
-                <!-- REMEMBER AND FORGOT PASSWORD -->
+                <!-- REMEMBER / FORGOT PASSWORD -->
+
                 <div class="form-options">
 
                     <label class="remember-option">
@@ -202,7 +232,8 @@
                 </div>
 
 
-                <!-- LOGIN BUTTON -->
+                <!-- SIGN IN -->
+
                 <button type="submit" class="login-button">
                     Sign In
                     <span class="button-arrow">→</span>
@@ -210,6 +241,7 @@
 
 
                 <!-- STUDENT REGISTRATION -->
+
                 <div class="auth-switch" id="student-register">
 
                     Don't have an account?
@@ -221,7 +253,8 @@
                 </div>
 
 
-                <!-- WORKER ACCOUNT SETUP -->
+                <!-- WORKER SETUP -->
+
                 <div class="auth-switch role-message"
                      id="worker-message">
 
@@ -240,6 +273,7 @@
 
 
                 <!-- ADMIN MESSAGE -->
+
                 <div class="auth-switch role-message"
                      id="admin-message">
 
@@ -251,7 +285,6 @@
             </form>
 
 
-            <!-- SECURITY NOTE -->
             <div class="security-note">
                 <span class="security-icon">🔒</span>
                 Secure access to your campus account
@@ -266,173 +299,338 @@
 
 <script>
 
-    // ROLE ELEMENTS
-    const roleInputs = document.querySelectorAll(
-        'input[name="role"]'
+// ========================================
+// ELEMENTS
+// ========================================
+
+const loginForm = document.getElementById("loginForm");
+
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+
+const emailError = document.getElementById("emailError");
+const passwordError = document.getElementById("passwordError");
+const roleError = document.getElementById("roleError");
+
+const roleInputs = document.querySelectorAll(
+    'input[name="role"]'
+);
+
+const studentRegister =
+    document.getElementById("student-register");
+
+const workerMessage =
+    document.getElementById("worker-message");
+
+const adminMessage =
+    document.getElementById("admin-message");
+
+const loginHeading =
+    document.getElementById("loginHeading");
+
+const loginDescription =
+    document.getElementById("loginDescription");
+
+const togglePassword =
+    document.getElementById("togglePassword");
+
+
+// ========================================
+// ERROR FUNCTIONS
+// ========================================
+
+function showError(input, errorElement, message) {
+
+    if (input) {
+        input.classList.add("invalid");
+        input.setAttribute("aria-invalid", "true");
+    }
+
+    errorElement.textContent = message;
+    errorElement.classList.add("show");
+}
+
+
+function clearError(input, errorElement) {
+
+    if (input) {
+        input.classList.remove("invalid");
+        input.removeAttribute("aria-invalid");
+    }
+
+    errorElement.textContent = "";
+    errorElement.classList.remove("show");
+}
+
+
+// ========================================
+// EMAIL VALIDATION
+// ========================================
+
+function validateEmail() {
+
+    const email = emailInput.value.trim();
+
+    if (email === "") {
+
+        showError(
+            emailInput,
+            emailError,
+            "Email is required."
+        );
+
+        return false;
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email)) {
+
+        showError(
+            emailInput,
+            emailError,
+            "Please enter a valid email address."
+        );
+
+        return false;
+    }
+
+    clearError(emailInput, emailError);
+
+    return true;
+}
+
+
+// ========================================
+// PASSWORD VALIDATION
+// ========================================
+
+function validatePassword() {
+
+    const password = passwordInput.value;
+
+    if (password.trim() === "") {
+
+        showError(
+            passwordInput,
+            passwordError,
+            "Password is required."
+        );
+
+        return false;
+    }
+
+    clearError(passwordInput, passwordError);
+
+    return true;
+}
+
+
+// ========================================
+// ROLE VALIDATION
+// ========================================
+
+function validateRole() {
+
+    const selectedRole = document.querySelector(
+        'input[name="role"]:checked'
     );
 
-    const studentRegister =
-        document.getElementById("student-register");
+    if (!selectedRole) {
 
-    const workerMessage =
-        document.getElementById("worker-message");
+        showError(
+            null,
+            roleError,
+            "Please select your role."
+        );
 
-    const adminMessage =
-        document.getElementById("admin-message");
+        return false;
+    }
 
-    const loginHeading =
-        document.getElementById("loginHeading");
+    clearError(null, roleError);
 
-    const loginDescription =
-        document.getElementById("loginDescription");
-
-
-    // CHANGE ROLE
-    function updateRole() {
-
-        const selectedRole = document.querySelector(
-            'input[name="role"]:checked'
-        ).value;
-
-        // CLEAR LOGIN FIELDS WHEN SWITCHING ROLES
-        document.getElementById("email").value = "";
-        document.getElementById("password").value = "";
-
-        // Reset password visibility
-        passwordInput.type = "password";
-
-        // Update selected card
-        document.querySelectorAll(".auth-role-card").forEach(card => {
-            card.classList.remove("selected");
-        });
-
-        document.querySelector(
-            'input[name="role"]:checked'
-        ).closest(".auth-role-card").classList.add("selected");
+    return true;
+}
 
 
-        // Hide all role messages
-        studentRegister.style.display = "none";
-        workerMessage.style.display = "none";
-        adminMessage.style.display = "none";
+// ========================================
+// LIVE VALIDATION
+// ========================================
+
+emailInput.addEventListener("input", validateEmail);
+passwordInput.addEventListener("input", validatePassword);
+
+emailInput.addEventListener("blur", validateEmail);
+passwordInput.addEventListener("blur", validatePassword);
 
 
-        // Show relevant message
-        if (selectedRole === "Student") {
+// ========================================
+// ROLE CHANGE
+// ========================================
 
-            loginHeading.textContent =
-                "Student login details";
+function updateRole() {
 
-            loginDescription.textContent =
-                "Enter your institutional email and password.";
+    const selectedRole = document.querySelector(
+        'input[name="role"]:checked'
+    ).value;
 
-            studentRegister.style.display = "block";
+    emailInput.value = "";
+    passwordInput.value = "";
 
-        }
+    clearError(emailInput, emailError);
+    clearError(passwordInput, passwordError);
+    clearError(null, roleError);
 
-        else if (selectedRole === "Worker") {
+    passwordInput.type = "password";
 
-            loginHeading.textContent =
-                "Worker login details";
+    togglePassword.setAttribute(
+        "aria-label",
+        "Show password"
+    );
 
-            loginDescription.textContent =
-                "Enter your registered institutional email and password.";
+    togglePassword.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="21"
+             height="21"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+    `;
 
-            workerMessage.style.display = "block";
+    document.querySelectorAll(".auth-role-card").forEach(card => {
+        card.classList.remove("selected");
+    });
 
-        }
+    document.querySelector(
+        'input[name="role"]:checked'
+    ).closest(".auth-role-card").classList.add("selected");
 
-        else if (selectedRole === "Administrator") {
+    studentRegister.style.display = "none";
+    workerMessage.style.display = "none";
+    adminMessage.style.display = "none";
 
-            loginHeading.textContent =
-                "Administrator login details";
+    if (selectedRole === "Student") {
 
-            loginDescription.textContent =
-                "Sign in using your authorised administrator account.";
+        loginHeading.textContent = "Student login details";
 
-            adminMessage.style.display = "block";
+        loginDescription.textContent =
+            "Enter your institutional email and password.";
 
-        }
+        studentRegister.style.display = "block";
+
+    } else if (selectedRole === "Worker") {
+
+        loginHeading.textContent = "Worker login details";
+
+        loginDescription.textContent =
+            "Enter your registered institutional email and password.";
+
+        workerMessage.style.display = "block";
+
+    } else if (selectedRole === "Administrator") {
+
+        loginHeading.textContent = "Administrator login details";
+
+        loginDescription.textContent =
+            "Sign in using your authorised administrator account.";
+
+        adminMessage.style.display = "block";
+    }
+}
+
+
+roleInputs.forEach(input => {
+    input.addEventListener("change", updateRole);
+});
+
+
+// ========================================
+// SHOW / HIDE PASSWORD
+// ========================================
+
+togglePassword.addEventListener("click", function() {
+
+    const isPassword = passwordInput.type === "password";
+
+    passwordInput.type = isPassword ? "text" : "password";
+
+    togglePassword.setAttribute(
+        "aria-label",
+        isPassword ? "Hide password" : "Show password"
+    );
+
+    if (isPassword) {
+
+        togglePassword.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="21"
+                 height="21"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="M3 3l18 18"></path>
+                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3 3.8"></path>
+                <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5"></path>
+            </svg>
+        `;
+
+    } else {
+
+        togglePassword.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="21"
+                 height="21"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+        `;
+    }
+
+});
+
+
+// ========================================
+// FORM SUBMISSION
+// ========================================
+
+loginForm.addEventListener("submit", function(event) {
+
+    const emailValid = validateEmail();
+    const passwordValid = validatePassword();
+    const roleValid = validateRole();
+
+    if (!emailValid || !passwordValid || !roleValid) {
+
+        event.preventDefault();
 
     }
 
-
-    // ROLE CHANGE EVENTS
-    roleInputs.forEach(input => {
-        input.addEventListener("change", updateRole);
-    });
+});
 
 
-    // SHOW / HIDE PASSWORD
-    const passwordInput =
-        document.getElementById("password");
+// ========================================
+// INITIAL ROLE
+// ========================================
 
-    const togglePassword =
-        document.getElementById("togglePassword");
-
-    togglePassword.addEventListener("click", function () {
-
-        const isPassword =
-            passwordInput.type === "password";
-
-        passwordInput.type =
-            isPassword ? "text" : "password";
-
-        togglePassword.setAttribute(
-            "aria-label",
-            isPassword ? "Hide password" : "Show password"
-        );
-
-        if (isPassword) {
-
-            togglePassword.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     width="21"
-                     height="21"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.7"
-                     stroke-linecap="round"
-                     stroke-linejoin="round">
-
-                    <path d="M3 3l18 18"></path>
-                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
-                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3 3.8"></path>
-                    <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5"></path>
-
-                </svg>
-            `;
-
-        } else {
-
-            togglePassword.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     width="21"
-                     height="21"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.7"
-                     stroke-linecap="round"
-                     stroke-linejoin="round">
-
-                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-
-                </svg>
-            `;
-
-        }
-
-    });
-
-
-    // INITIAL ROLE
-    updateRole();
+updateRole();
 
 </script>
 
 </body>
 </html>
-
