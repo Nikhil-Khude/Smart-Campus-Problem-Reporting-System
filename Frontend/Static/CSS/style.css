@@ -1382,3 +1382,31 @@ body.app-body {
     .notification-item { align-items: flex-start; }
     .notification-item time { max-width: 72px; text-align: right; }
 }
+
+/* ========================================
+   LOGIN FORM VALIDATION
+======================================== */
+
+.form-group input.invalid {
+    border: 1px solid #dc3545 !important;
+    box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08) !important;
+}
+
+.form-group input.invalid:focus {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.10) !important;
+}
+
+.field-error {
+    display: none;
+    color: #dc3545;
+    font-size: 11px;
+    margin-top: 6px;
+    line-height: 1.5;
+    font-weight: 500;
+}
+
+.field-error.show {
+    display: block;
+}
+
