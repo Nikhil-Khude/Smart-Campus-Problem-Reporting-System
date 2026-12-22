@@ -1566,7 +1566,7 @@ body.app-body {
     isolation: isolate;
 }
 
-/* Broad purple flowing ribbon */
+/* Purple ribbon between the branding and form panels */
 .auth-page::before {
     content: "";
     position: absolute;
@@ -1581,7 +1581,7 @@ body.app-body {
     pointer-events: none;
 }
 
-/* White inner sweep creates the curved edge seen in the reference */
+/* White inner sweep forms the curved edge */
 .auth-panel {
     position: relative;
     z-index: 3;
@@ -1632,13 +1632,28 @@ body.app-body {
     }
 }
 
+/* Keep the curved split on every authentication page on narrow screens too */
 @media (max-width: 850px) {
     .auth-page {
         grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
     }
 
-    .auth-page::before,
+    .auth-page::before {
+        top: 205px;
+        left: -12%;
+        width: 124%;
+        height: 130px;
+        transform: rotate(-4deg);
+        border-radius: 50%;
+    }
+
     .auth-panel::before {
-        display: none;
+        top: -82px;
+        left: -12%;
+        width: 124%;
+        height: 130px;
+        transform: rotate(-4deg);
+        border-radius: 50%;
     }
 }
