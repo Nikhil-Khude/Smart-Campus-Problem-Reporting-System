@@ -1,5 +1,3 @@
-Warning: fs was declared with const; use let for reassignable variables.
-Warning: p was declared with const; use let for reassignable variables.
 CREATE DATABASE IF NOT EXISTS smart_campus
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
