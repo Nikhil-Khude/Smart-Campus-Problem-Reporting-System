@@ -140,6 +140,7 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
         raise ValueError("The uploaded file is not a valid image.") from error
 
 
+
 def send_resolution_email(recipient_email, student_name, report_id, report_title):
     """Send the student a plain-text update from the configured Smart Campus mailbox."""
     smtp_host = os.getenv("SMTP_HOST", "").strip()
@@ -195,7 +196,6 @@ def record_email_notification(report_id, user_id):
         raise
     finally:
         close_db(cursor, connection)
-
 
 def close_db(cursor=None, connection=None):
     if cursor:
@@ -915,12 +915,18 @@ def update_assignment_status(assignment_id):
     connection = cursor = None
     report_id = None
     saved_photo_path = None
+    completion_email = None
+    update_saved = False
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT assignment.report_id, assignment.assignment_status, report.status AS report_status "
-            "FROM WORKER_ASSIGNMENT assignment JOIN PROBLEM_REPORT report ON report.report_id = assignment.report_id "
+            "SELECT assignment.report_id, assignment.assignment_status, report.status AS report_status, "
+            "report.title AS report_title, report.user_id AS student_id, "
+            "student.full_name AS student_name, student.institutional_email AS student_email "
+            "FROM WORKER_ASSIGNMENT assignment "
+            "JOIN PROBLEM_REPORT report ON report.report_id = assignment.report_id "
+            "JOIN `USER` student ON student.user_id = report.user_id "
             "WHERE assignment.assignment_id = %s AND assignment.worker_id = %s",
             (assignment_id, session["user_id"]),
         )
@@ -965,7 +971,15 @@ def update_assignment_status(assignment_id):
             "Worker marked task " + next_status.lower().replace("_", " "),
         )
         connection.commit()
-        flash("Task status updated.", "success")
+        update_saved = True
+        if next_status == "COMPLETED":
+            completion_email = {
+                "recipient_email": assignment["student_email"],
+                "student_name": assignment["student_name"],
+                "report_id": report_id,
+                "report_title": assignment["report_title"],
+                "student_id": assignment["student_id"],
+            }
     except Exception:
         if connection:
             connection.rollback()
@@ -978,6 +992,27 @@ def update_assignment_status(assignment_id):
         flash("Could not update this task.", "error")
     finally:
         close_db(cursor, connection)
+
+    if update_saved and next_status == "COMPLETED" and completion_email:
+        try:
+            send_resolution_email(
+                completion_email["recipient_email"],
+                completion_email["student_name"],
+                completion_email["report_id"],
+                completion_email["report_title"],
+            )
+        except Exception:
+            app.logger.exception("Student resolution email could not be sent")
+            flash("Task resolved, but the student email could not be sent. Check the SMTP settings.", "error")
+        else:
+            try:
+                record_email_notification(report_id, completion_email["student_id"])
+            except Exception:
+                app.logger.exception("Student email sent, but its notification record could not be saved")
+            flash("Task resolved and the student was notified by email.", "success")
+    elif update_saved:
+        flash("Task status updated.", "success")
+
     return redirect(url_for("report_detail", report_id=report_id)) if report_id else redirect(url_for("dashboard"))
 
 
