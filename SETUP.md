@@ -1,0 +1,72 @@
+# Developer notes
+
+## Start the app
+
+Use Python 3.11+ and MySQL 8+.
+
+1. Create a virtual environment and install the app packages from the project root:
+
+   ```bash
+   python -m venv .venv
+   # Windows PowerShell
+   .venv\Scripts\Activate.ps1
+   # macOS or Linux
+   source .venv/bin/activate
+   pip install -r Backend/requirements.txt
+   ```
+
+2. Copy `.env.example` to `.env`. Generate `SECRET_KEY` with:
+
+   ```bash
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+   Fill in the MySQL settings. Keep `COOKIE_SECURE=0` for local HTTP and set it to `1` when serving the app over HTTPS.
+
+3. Create the database tables and categories:
+
+   ```bash
+   mysql -u your_mysql_user -p < database/schema.sql
+   ```
+
+   The script is safe to rerun. It creates the status-history and login-attempt tables and seeds missing categories; it does not replace existing rows.
+
+4. Create staff accounts from a trusted terminal. The script asks for a password without echoing it:
+
+   ```bash
+   python Backend/create_staff.py --name "Campus Admin" --email admin@campus.edu --role ADMIN
+   python Backend/create_staff.py --name "Maintenance Worker" --email worker@campus.edu --role WORKER
+   ```
+
+5. Start the server from the project root:
+
+   ```bash
+   python Backend/app.py
+   ```
+
+   Visit `http://127.0.0.1:5000`.
+
+## Where to look
+
+- `Backend/app.py` contains the Flask routes, access checks and report workflow.
+- `Backend/db.py` reads `.env` and opens MySQL connections.
+- `Backend/create_staff.py` creates administrator and worker accounts.
+- `database/schema.sql` defines users, reports, assignments and status history.
+- `Frontend/Templates` contains the pages; `Frontend/Static/CSS/style.css` holds the portal styles.
+- `Uploads` stores validated, server-named report photos and is ignored by Git.
+
+Report status moves from `SUBMITTED` to review, assignment, work in progress and resolution. Each change is written to `REPORT_STATUS_HISTORY` and shown on the report detail page. Staff roles are created from the terminal; the public registration form only creates student accounts.
+
+## Checks
+
+Install the test tools and run the checks from the project root:
+
+```bash
+pip install -r Backend/requirements-dev.txt
+pytest Backend/tests
+python -m py_compile Backend/app.py Backend/db.py Backend/create_staff.py
+```
+
+The pytest suite covers access rules, valid report transitions, CSRF protection, secret-key checks and image uploads. It does not need a running MySQL server.
+
+To check the database connection manually, run `python Backend/check_db.py` after setting up `.env` and the schema.
