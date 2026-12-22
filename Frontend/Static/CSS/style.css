@@ -1559,52 +1559,44 @@ body.app-body {
 }
 
 
-/* REFERENCE-MATCHED CURVED AUTHENTICATION LAYOUT */
+/* CLEAR, SINGLE-SWEEP CURVED AUTHENTICATION SPLIT */
 .auth-page {
     position: relative;
     grid-template-columns: 51% 49%;
     isolation: isolate;
 }
 
-/* Purple ribbon between the branding and form panels */
-.auth-page::before {
+/* Let the purple branding panel flow into the form panel as one broad curve. */
+.auth-brand {
+    position: relative;
+    z-index: 2;
+    overflow: visible;
+}
+
+/* The wide ellipse creates the visible curved purple edge. */
+.auth-brand::after {
     content: "";
     position: absolute;
     z-index: 2;
-    top: -18%;
-    left: calc(51% - 132px);
-    width: 230px;
-    height: 136%;
+    top: -16%;
+    right: -132px;
+    width: 264px;
+    height: 132%;
     border-radius: 50%;
-    transform: rotate(-7deg);
     background: linear-gradient(155deg, #7b3be0 0%, #a66cf5 48%, #6b2bcf 100%);
-    pointer-events: none;
-}
-
-/* White inner sweep forms the curved edge */
-.auth-panel {
-    /* Keep the form scrollable without clipping the curved divider. */
-    position: static;
-    overflow-y: auto;
-}
-
-.auth-panel::before {
-    content: "";
-    position: absolute;
-    z-index: 3;
-    top: -18%;
-    left: calc(51% - 117px);
-    width: 222px;
-    height: 136%;
-    border-radius: 50%;
-    transform: rotate(-7deg);
-    background: var(--surface);
     pointer-events: none;
 }
 
 .auth-brand .brand-content {
     position: relative;
+    z-index: 3;
+}
+
+.auth-panel {
+    position: relative;
     z-index: 1;
+    min-width: 0;
+    overflow-y: auto;
 }
 
 .auth-panel .auth-form-wrap {
@@ -1616,61 +1608,55 @@ body.app-body {
     text-align: center;
 }
 
+/* Keep the cap clearly visible, but proportional to the welcome heading. */
+.auth-welcome-cap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 9px;
+    line-height: 0;
+}
+
+.auth-welcome-cap svg {
+    display: block;
+    width: 44px;
+    height: 36px;
+    max-width: 44px;
+    max-height: 36px;
+}
+
 @media (max-width: 1000px) {
     .auth-page {
         grid-template-columns: 49% 51%;
     }
 
-    .auth-page::before {
-        left: calc(49% - 112px);
-        width: 195px;
-    }
-
-    .auth-panel::before {
-        left: calc(49% - 100px);
-        width: 188px;
+    .auth-brand::after {
+        right: -112px;
+        width: 224px;
     }
 }
 
-/* Keep the curved split on every authentication page on narrow screens too */
+/* On narrow screens the two panels stack, so use a horizontal curved sweep. */
 @media (max-width: 850px) {
     .auth-page {
         grid-template-columns: 1fr;
         grid-template-rows: auto 1fr;
     }
 
-    .auth-page::before {
-        top: 205px;
-        left: -12%;
-        width: 124%;
-        height: 130px;
-        transform: rotate(-4deg);
+    .auth-brand {
+        overflow: visible;
+    }
+
+    .auth-brand::after {
+        top: auto;
+        right: -8%;
+        bottom: -62px;
+        width: 116%;
+        height: 124px;
         border-radius: 50%;
     }
 
-    .auth-panel::before {
-        top: 205px;
-        left: -12%;
-        width: 124%;
-        height: 130px;
-        transform: rotate(-4deg);
-        border-radius: 50%;
+    .auth-panel {
+        z-index: 1;
     }
-}
-
-/* Smaller graduation cap above authentication welcome headings */
-.auth-welcome-cap {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0 auto 8px;
-    line-height: 0;
-}
-
-.auth-welcome-cap svg {
-    display: block;
-    width: 36px;
-    height: 30px;
-    max-width: 36px;
-    max-height: 30px;
 }
