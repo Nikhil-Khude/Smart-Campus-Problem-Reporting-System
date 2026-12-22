@@ -1583,9 +1583,9 @@ body.app-body {
 
 /* White inner sweep forms the curved edge */
 .auth-panel {
-    position: relative;
-    z-index: auto;
-    overflow-x: visible;
+    /* Keep the form scrollable without clipping the curved divider. */
+    position: static;
+    overflow-y: auto;
 }
 
 .auth-panel::before {
@@ -1593,7 +1593,7 @@ body.app-body {
     position: absolute;
     z-index: 3;
     top: -18%;
-    left: -117px;
+    left: calc(51% - 117px);
     width: 222px;
     height: 136%;
     border-radius: 50%;
@@ -1627,7 +1627,7 @@ body.app-body {
     }
 
     .auth-panel::before {
-        left: -100px;
+        left: calc(49% - 100px);
         width: 188px;
     }
 }
@@ -1649,7 +1649,7 @@ body.app-body {
     }
 
     .auth-panel::before {
-        top: -82px;
+        top: 205px;
         left: -12%;
         width: 124%;
         height: 130px;
