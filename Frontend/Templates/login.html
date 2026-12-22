@@ -632,6 +632,15 @@ loginForm.addEventListener("submit", function(event) {
 
         event.preventDefault();
 
+        const firstInvalid = [
+            [emailInput, emailValid],
+            [passwordInput, passwordValid]
+        ].find(([, valid]) => !valid);
+
+        if (firstInvalid) {
+            firstInvalid[0].focus();
+        }
+
     }
 
 });
