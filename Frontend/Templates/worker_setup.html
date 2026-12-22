@@ -93,6 +93,7 @@
     </main>
 </div>
 
+
 <script>
 const workerSetupForm = document.getElementById("workerSetupForm");
 const nameInput = document.getElementById("full_name");
@@ -100,109 +101,84 @@ const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const confirmInput = document.getElementById("confirm_password");
 
-function showWorkerError(input, errorId, message) {
-    document.getElementById(errorId).textContent = message;
-    input.classList.add("invalid");
-    document.getElementById(errorId).classList.add("show");
-    input.setAttribute("aria-invalid", "true");
-}
-
-function clearWorkerError(input, errorId) {
-    document.getElementById(errorId).textContent = "";
-    input.classList.remove("invalid");
-    document.getElementById(errorId).classList.remove("show");
-    input.removeAttribute("aria-invalid");
-}
-
 const workerPasswordPattern =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$/;
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,128}$/;
+
+function showWorkerError(input, errorId, message) {
+    const errorElement = document.getElementById(errorId);
+    const passwordWrapper = input.classList.contains("password-field")
+        ? input.closest(".password-wrapper")
+        : null;
+
+    errorElement.textContent = message;
+    errorElement.classList.toggle("show", Boolean(message));
+
+    if (passwordWrapper) {
+        passwordWrapper.classList.toggle("worker-validation-invalid", Boolean(message));
+    } else {
+        input.classList.toggle("worker-validation-invalid", Boolean(message));
+    }
+
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+
+    return !message;
+}
 
 function validateWorkerName() {
-    const name = nameInput.value.trim();
-    if (!name) {
-        showWorkerError(nameInput, "nameError", "Full name is required.");
-        return false;
+    const value = nameInput.value.trim();
+    let message = "";
+    if (!value) message = "Full name is required.";
+    else if (value.length < 2) message = "Name must contain at least 2 characters.";
+    else if (value.length > 100) message = "Name cannot exceed 100 characters.";
+    else if (!/^[A-Za-zÀ-ÿ\\s.'-]+$/.test(value)) {
+        message = "Name can contain only letters, spaces, apostrophes, dots and hyphens.";
     }
-    if (name.length < 2) {
-        showWorkerError(nameInput, "nameError", "Name must contain at least 2 characters.");
-        return false;
-    }
-    if (name.length > 100) {
-        showWorkerError(nameInput, "nameError", "Name cannot exceed 100 characters.");
-        return false;
-    }
-    if (!/^[A-Za-zÀ-ÿ\s.'-]+$/.test(name)) {
-        showWorkerError(nameInput, "nameError", "Name can contain only letters, spaces, apostrophes, dots and hyphens.");
-        return false;
-    }
-    clearWorkerError(nameInput, "nameError");
-    return true;
+    return showWorkerError(nameInput, "nameError", message);
 }
 
 function validateWorkerEmail() {
-    const email = emailInput.value.trim();
-    if (!email) {
-        showWorkerError(emailInput, "emailError", "Email is required.");
-        return false;
+    const value = emailInput.value.trim();
+    let message = "";
+    if (!value) message = "Email is required.";
+    else if (value.length > 254 || !emailInput.checkValidity()) {
+        message = "Please enter a valid email address.";
     }
-    if (email.length > 254 || !emailInput.checkValidity()) {
-        showWorkerError(emailInput, "emailError", "Please enter a valid email address.");
-        return false;
-    }
-    clearWorkerError(emailInput, "emailError");
-    return true;
+    return showWorkerError(emailInput, "emailError", message);
 }
 
 function validateWorkerPassword() {
-    const password = passwordInput.value;
-    if (!password) {
-        showWorkerError(passwordInput, "passwordError", "Password is required.");
-        return false;
+    let message = "";
+    if (!passwordInput.value) message = "Password is required.";
+    else if (!workerPasswordPattern.test(passwordInput.value)) {
+        message = "Password must contain uppercase, lowercase, number and special character. Minimum 8 characters.";
     }
-    if (!workerPasswordPattern.test(password)) {
-        showWorkerError(
-            passwordInput,
-            "passwordError",
-            "Password must contain uppercase, lowercase, number and special character. Minimum 8 characters."
-        );
-        return false;
-    }
-    clearWorkerError(passwordInput, "passwordError");
-    return true;
+    return showWorkerError(passwordInput, "passwordError", message);
 }
 
 function validateWorkerConfirm() {
-    if (!confirmInput.value) {
-        showWorkerError(confirmInput, "confirmError", "Please confirm your password.");
-        return false;
+    let message = "";
+    if (!confirmInput.value) message = "Please confirm your password.";
+    else if (confirmInput.value !== passwordInput.value) {
+        message = "Passwords do not match.";
     }
-    if (passwordInput.value !== confirmInput.value) {
-        showWorkerError(confirmInput, "confirmError", "Passwords do not match.");
-        return false;
-    }
-    clearWorkerError(confirmInput, "confirmError");
-    return true;
+    return showWorkerError(confirmInput, "confirmError", message);
 }
 
-nameInput.addEventListener("blur", validateWorkerName);
-emailInput.addEventListener("blur", validateWorkerEmail);
-passwordInput.addEventListener("blur", validateWorkerPassword);
-confirmInput.addEventListener("blur", validateWorkerConfirm);
+const workerValidators = [
+    [nameInput, validateWorkerName],
+    [emailInput, validateWorkerEmail],
+    [passwordInput, validateWorkerPassword],
+    [confirmInput, validateWorkerConfirm]
+];
 
-nameInput.addEventListener("input", () => {
-    if (nameInput.classList.contains("invalid")) validateWorkerName();
+workerValidators.forEach(([input, validate]) => {
+    input.addEventListener("blur", validate);
+    input.addEventListener("input", () => {
+        if (input.getAttribute("aria-invalid") === "true") validate();
+        if (input === passwordInput && confirmInput.value) validateWorkerConfirm();
+    });
 });
-emailInput.addEventListener("input", () => {
-    if (emailInput.classList.contains("input-invalid")) validateWorkerEmail();
-});
-passwordInput.addEventListener("input", () => {
-    if (passwordInput.classList.contains("input-invalid")) validateWorkerPassword();
-    if (confirmInput.value) validateWorkerConfirm();
-});
-confirmInput.addEventListener("input", () => {
-    if (confirmInput.classList.contains("input-invalid")) validateWorkerConfirm();
-});
-
 
 document.querySelectorAll(".toggle-password").forEach(button => {
     button.addEventListener("click", () => {
@@ -217,81 +193,16 @@ document.querySelectorAll(".toggle-password").forEach(button => {
     });
 });
 
+// Validate every field independently on submit so every invalid field
+// turns red and shows its own message on the same submission.
 workerSetupForm.addEventListener("submit", event => {
-    const valid =
-        validateWorkerName() &&
-        validateWorkerEmail() &&
-        validateWorkerPassword() &&
-        validateWorkerConfirm();
-
-    if (!valid) event.preventDefault();
-});
-</script>
-
-
-<script>
-const workerForm = document.getElementById("workerSetupForm");
-const workerName = document.getElementById("full_name");
-const workerEmail = document.getElementById("email");
-const workerPassword = document.getElementById("password");
-const workerConfirm = document.getElementById("confirm_password");
-const workerPasswordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$/;
-
-function workerError(input, id, message) {
-    const output = document.getElementById(id);
-    output.textContent = message;
-    input.classList.toggle("worker-validation-invalid", Boolean(message));
-    if (message) input.setAttribute("aria-invalid", "true");
-    else input.removeAttribute("aria-invalid");
-    return !message;
-}
-
-function validateWorkerName() {
-    const value = workerName.value.trim();
-    let message = "";
-    if (!value) message = "Full name is required.";
-    else if (value.length < 2) message = "Name must contain at least 2 characters.";
-    else if (value.length > 100) message = "Name cannot exceed 100 characters.";
-    else if (!/^[A-Za-zÀ-ÿ\s.'-]+$/.test(value)) message = "Name can contain only letters, spaces, apostrophes, dots and hyphens.";
-    return workerError(workerName, "workerNameError", message);
-}
-
-function validateWorkerEmail() {
-    const value = workerEmail.value.trim();
-    let message = "";
-    if (!value) message = "Email is required.";
-    else if (value.length > 150) message = "Email cannot exceed 150 characters.";
-    else if (!workerEmail.checkValidity()) message = "Please enter a valid email address.";
-    return workerError(workerEmail, "workerEmailError", message);
-}
-
-function validateWorkerPassword() {
-    let message = "";
-    if (!workerPassword.value) message = "Password is required.";
-    else if (!workerPasswordPattern.test(workerPassword.value)) message = "Password must contain uppercase, lowercase, number and special character. Minimum 8 characters.";
-    return workerError(workerPassword, "workerPasswordError", message);
-}
-
-function validateWorkerConfirm() {
-    let message = "";
-    if (!workerConfirm.value) message = "Please confirm your password.";
-    else if (workerConfirm.value !== workerPassword.value) message = "Passwords do not match.";
-    return workerError(workerConfirm, "workerConfirmError", message);
-}
-
-[[workerName, validateWorkerName], [workerEmail, validateWorkerEmail], [workerPassword, validateWorkerPassword], [workerConfirm, validateWorkerConfirm]].forEach(([input, validate]) => {
-    input.addEventListener("blur", validate);
-    input.addEventListener("input", () => {
-        if (input.classList.contains("worker-validation-invalid")) validate();
-        if (input === workerPassword && workerConfirm.value) validateWorkerConfirm();
-    });
-});
-
-workerForm.addEventListener("submit", event => {
-    const valid = [validateWorkerName(), validateWorkerEmail(), validateWorkerPassword(), validateWorkerConfirm()].every(Boolean);
-    if (!valid) {
+    const results = workerValidators.map(([, validate]) => validate());
+    if (results.some(valid => !valid)) {
         event.preventDefault();
-        workerForm.querySelector(".worker-validation-invalid")?.focus();
+        const firstInvalid = workerValidators.find(
+            ([input]) => input.getAttribute("aria-invalid") === "true"
+        );
+        if (firstInvalid) firstInvalid[0].focus();
     }
 });
 </script>
