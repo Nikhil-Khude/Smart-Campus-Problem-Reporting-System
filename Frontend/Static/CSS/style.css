@@ -1559,7 +1559,7 @@ body.app-body {
 }
 
 
-/* SMOOTH LAYERED CURVE BETWEEN AUTHENTICATION PANELS */
+/* SIMPLE STRAIGHT AUTHENTICATION SPLIT */
 .auth-page {
     position: relative;
     grid-template-columns: minmax(0, 50.5%) minmax(0, 49.5%);
@@ -1581,9 +1581,13 @@ body.app-body {
     z-index: 2;
 }
 
+.auth-brand::after {
+    content: none;
+}
+
 .auth-panel {
     position: relative;
-    z-index: 2;
+    z-index: 1;
     min-width: 0;
     box-sizing: border-box;
     padding: 30px clamp(18px, 3vw, 45px);
@@ -1592,33 +1596,9 @@ body.app-body {
     background: #fffdfa;
 }
 
-/* Two overlapping ellipses form a smooth curved lavender ribbon.
-   The white ellipse sits slightly left of the purple one, exposing
-   a narrow purple band along the curved boundary. */
-.auth-panel::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    pointer-events: none;
-    top: -18%;
-    bottom: -18%;
-    left: -120px;
-    width: 250px;
-    border-radius: 50%;
-    background: linear-gradient(160deg, #8d55ed 0%, #b88afa 48%, #7439dc 100%);
-}
-
+.auth-panel::before,
 .auth-panel::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    pointer-events: none;
-    top: -18%;
-    bottom: -18%;
-    left: -155px;
-    width: 250px;
-    border-radius: 50%;
-    background: #fffdfa;
+    content: none;
 }
 
 .auth-panel .auth-form-wrap {
@@ -1655,16 +1635,6 @@ body.app-body {
         grid-template-columns: minmax(0, 48%) minmax(0, 52%);
     }
 
-    .auth-panel::before {
-        left: -105px;
-        width: 220px;
-    }
-
-    .auth-panel::after {
-        left: -135px;
-        width: 220px;
-    }
-
     .auth-panel .auth-form-wrap {
         max-width: 410px;
     }
@@ -1683,10 +1653,5 @@ body.app-body {
     .auth-panel {
         overflow: hidden auto;
         background: #fffdfa;
-    }
-
-    .auth-panel::before,
-    .auth-panel::after {
-        display: none;
     }
 }
