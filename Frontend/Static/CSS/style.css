@@ -1519,32 +1519,41 @@ body.app-body {
 .worker-completion-form .button span { font-size: 15px; }
 >>>>>>> 7f43ecaccb021abb0fb6f677b7cd63f2a99af354
 
-/* SMART CAMPUS NEW LOGO */
+/* SMART CAMPUS LOGO SIZING */
 
-.logo img.smart-campus-logo {
-    width: 38px !important;
-    height: 38px !important;
-    max-width: 38px !important;
-    max-height: 38px !important;
-    object-fit: contain;
-    display: block;
-}
-
-.logo {
+.auth-brand .logo {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 19px;
+    font-weight: 800;
 }
 
-.logo span {
-    font-size: 20px;
-    font-weight: 700;
+.auth-brand .logo img.smart-campus-logo {
+    display: block;
+    width: 34px !important;
+    height: 34px !important;
+    max-width: 34px !important;
+    max-height: 34px !important;
+    object-fit: contain;
+    flex: 0 0 34px;
+}
+
+.auth-brand .logo span {
+    display: inline-block;
+    font-size: 19px;
+    line-height: 1.2;
+    font-weight: 800;
 }
 
 .sidebar-logo {
-    width: 45px;
-    height: 45px;
+    display: block;
+    width: 36px !important;
+    height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
     object-fit: contain;
     border-radius: 8px;
-    flex-shrink: 0;
+    flex: 0 0 36px;
 }
