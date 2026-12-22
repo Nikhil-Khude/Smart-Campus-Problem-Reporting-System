@@ -1,9 +1,13 @@
-import os
-import re
 import hashlib
 import hmac
+import os
+import re
 import secrets
+import smtplib
+import ssl
 from datetime import date, datetime, timedelta
+from email.message import EmailMessage
+from email.utils import formataddr
 from functools import wraps
 from pathlib import Path
 from uuid import uuid4
@@ -134,6 +138,63 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
             return filename
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise ValueError("The uploaded file is not a valid image.") from error
+
+
+def send_resolution_email(recipient_email, student_name, report_id, report_title):
+    """Send the student a plain-text update from the configured Smart Campus mailbox."""
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_username = os.getenv("SMTP_USERNAME", "").strip()
+    smtp_password = os.getenv("SMTP_PASSWORD", "")
+    sender_email = os.getenv("SMTP_FROM", "").strip()
+
+    if not all((smtp_host, smtp_username, smtp_password, sender_email)):
+        raise RuntimeError("Configure SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM in .env.")
+    if not recipient_email:
+        raise RuntimeError("The report does not have a student email address.")
+
+    reference = f"SC-{report_id:04d}"
+    message = EmailMessage()
+    message["Subject"] = f"Your campus report {reference} has been resolved"
+    message["From"] = formataddr(("Smart Campus", sender_email))
+    message["To"] = recipient_email
+    message.set_content(
+        f"Hello {student_name},\n\n"
+        f"Your campus issue report has been marked as resolved.\n\n"
+        f"Report: {report_title}\n"
+        f"Reference: {reference}\n"
+        "Status: Resolved\n\n"
+        "Sign in to Smart Campus to view the update and any completion photo.\n\n"
+        "Regards,\n"
+        "Smart Campus"
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.ehlo()
+        smtp.login(smtp_username, smtp_password)
+        smtp.send_message(message)
+
+
+def record_email_notification(report_id, user_id):
+    """Record a successfully sent report email for the notification history."""
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "INSERT INTO EMAIL_NOTIFICATION (report_id, user_id, sent_at) "
+            "VALUES (%s, %s, CURRENT_TIMESTAMP)",
+            (report_id, user_id),
+        )
+        connection.commit()
+    except Exception:
+        if connection:
+            connection.rollback()
+        raise
+    finally:
+        close_db(cursor, connection)
 
 
 def close_db(cursor=None, connection=None):

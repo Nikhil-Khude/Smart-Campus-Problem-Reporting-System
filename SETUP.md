@@ -23,6 +23,8 @@ Use Python 3.11+ and MySQL 8+.
 
    Fill in the MySQL settings. Keep `COOKIE_SECURE=0` for local HTTP and set it to `1` when serving the app over HTTPS.
 
+   To email students when a worker resolves their report, also set `SMTP_HOST`, `SMTP_PORT` (usually `587`), `SMTP_USERNAME`, `SMTP_PASSWORD` (the mailbox provider's app password), and `SMTP_FROM`. The app uses STARTTLS. Keep all SMTP credentials in your local `.env`; do not commit them. The report will still be marked resolved if SMTP is unavailable; the worker will see an error message and Flask will log the failure.
+
 3. Create the database tables and categories:
 
    ```bash
