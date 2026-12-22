@@ -31,14 +31,22 @@ Use Python 3.11+ and MySQL 8+.
 
    The script is safe to rerun. It creates the status-history and login-attempt tables and seeds missing categories; it does not replace existing rows.
 
-4. Create staff accounts from a trusted terminal. The script asks for a password without echoing it:
+4. Add the worker completion-photo column. This migration is safe to run after the schema setup and skips the change if the column already exists:
+
+   ```bash
+   mysql -u your_mysql_user -p < database/worker_completion_photo_migration.sql
+   ```
+
+   In MySQL Workbench, open and run the same SQL file. Existing and fresh databases can both use it.
+
+5. Create staff accounts from a trusted terminal. The script asks for a password without echoing it:
 
    ```bash
    python Backend/create_staff.py --name "Campus Admin" --email admin@campus.edu --role ADMIN
    python Backend/create_staff.py --name "Maintenance Worker" --email worker@campus.edu --role WORKER
    ```
 
-5. Start the server from the project root:
+6. Start the server from the project root:
 
    ```bash
    python Backend/app.py

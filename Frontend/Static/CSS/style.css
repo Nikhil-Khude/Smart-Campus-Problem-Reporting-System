@@ -1467,3 +1467,14 @@ body.app-body {
 @media (max-width: 520px) {
     .worker-dialog-card { padding: 18px; }
 }
+
+/* Worker completion proof photo */
+.worker-completion-form { display: grid; gap: 12px; margin-top: 13px; }
+.worker-completion-form label { display: grid; gap: 6px; color: #555c70; font-size: 10px; font-weight: 700; }
+.worker-completion-form label > span { display: inline; color: #85899a; font-size: 9px; font-weight: 500; }
+.worker-completion-form input[type="file"] { width: 100%; min-width: 0; padding: 8px; border: 1px solid #e5e2dc; border-radius: 9px; color: #62687a; background: #fff; font: 10px 'DM Sans',sans-serif; }
+.worker-completion-form input[type="file"]:focus-visible { outline: 3px solid rgba(103,86,216,.2); outline-offset: 2px; }
+.worker-completion-form input[type="file"]::file-selector-button { margin-right: 9px; padding: 7px 9px; border: 0; border-radius: 6px; color: #5544c3; background: #eeeafd; font: 700 9px 'DM Sans',sans-serif; cursor: pointer; }
+.worker-completion-form small { color: #85899a; font-size: 9px; font-weight: 400; }
+.worker-completion-form .button { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 39px; margin-top: 1px; }
+.worker-completion-form .button span { font-size: 15px; }

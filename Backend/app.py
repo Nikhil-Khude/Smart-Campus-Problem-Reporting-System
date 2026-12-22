@@ -349,16 +349,22 @@ def fetch_reports(role, user_id, search="", status=""):
             conditions.append("(r.title LIKE %s OR r.location LIKE %s OR c.category_name LIKE %s)")
             term = f"%{search}%"
             params.extend((term, term, term))
-        allowed_statuses = {"SUBMITTED", "UNDER_REVIEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "REJECTED"}
-        if status in allowed_statuses:
-            conditions.append("r.status = %s")
-            params.append(status)
+        if role == "WORKER":
+            allowed_statuses = {"ASSIGNED", "IN_PROGRESS", "COMPLETED"}
+            if status in allowed_statuses:
+                conditions.append("assignment.assignment_status = %s")
+                params.append(status)
+        else:
+            allowed_statuses = {"SUBMITTED", "UNDER_REVIEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "REJECTED"}
+            if status in allowed_statuses:
+                conditions.append("r.status = %s")
+                params.append(status)
         where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
         cursor.execute(
             """SELECT r.report_id, r.title, r.description, r.severity, r.status, r.location,
                       r.created_at, r.updated_at, c.category_name, reporter.full_name AS reporter_name,
                       worker.full_name AS worker_name, assignment.assignment_id,
-                      assignment.due_at, assignment.assignment_status,
+                      assignment.due_at, assignment.assignment_status, assignment.completion_image_path,
                       EXISTS(SELECT 1 FROM ESCALATION_RECORD er WHERE er.report_id = r.report_id AND er.status = 'OPEN') AS is_escalated,
                       (SELECT ri.image_path FROM REPORT_IMAGE ri WHERE ri.report_id = r.report_id
                        ORDER BY ri.image_id LIMIT 1) AS image_path
@@ -845,6 +851,8 @@ def update_assignment_status(assignment_id):
         return redirect(url_for("dashboard"))
 
     connection = cursor = None
+    report_id = None
+    saved_photo_path = None
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
@@ -858,18 +866,40 @@ def update_assignment_status(assignment_id):
         if not assignment:
             flash("Task not found.", "error")
             return redirect(url_for("dashboard"))
+
+        report_id = assignment["report_id"]
         if assignment["assignment_status"] == "COMPLETED":
             flash("This task is already complete.", "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("report_detail", report_id=report_id))
+
         report_status = "RESOLVED" if next_status == "COMPLETED" else "IN_PROGRESS"
         if not can_transition_status(assignment["report_status"], report_status, "WORKER", True):
             flash("Mark the task in progress before completing it.", "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("report_detail", report_id=report_id))
 
-        cursor.execute("UPDATE WORKER_ASSIGNMENT SET assignment_status = %s WHERE assignment_id = %s", (next_status, assignment_id))
-        cursor.execute("UPDATE PROBLEM_REPORT SET status = %s WHERE report_id = %s", (report_status, assignment["report_id"]))
+        completion_photo = request.files.get("completion_photo")
+        completion_image_path = None
+        if next_status == "COMPLETED" and completion_photo and completion_photo.filename:
+            try:
+                completion_image_path = save_uploaded_image(completion_photo)
+            except ValueError as error:
+                flash(str(error), "error")
+                return redirect(url_for("report_detail", report_id=report_id))
+            saved_photo_path = UPLOAD_DIR / completion_image_path
+
+        if completion_image_path:
+            cursor.execute(
+                "UPDATE WORKER_ASSIGNMENT SET assignment_status = %s, completion_image_path = %s WHERE assignment_id = %s",
+                (next_status, completion_image_path, assignment_id),
+            )
+        else:
+            cursor.execute(
+                "UPDATE WORKER_ASSIGNMENT SET assignment_status = %s WHERE assignment_id = %s",
+                (next_status, assignment_id),
+            )
+        cursor.execute("UPDATE PROBLEM_REPORT SET status = %s WHERE report_id = %s", (report_status, report_id))
         record_status_change(
-            cursor, assignment["report_id"], session["user_id"], assignment["report_status"], report_status,
+            cursor, report_id, session["user_id"], assignment["report_status"], report_status,
             "Worker marked task " + next_status.lower().replace("_", " "),
         )
         connection.commit()
@@ -877,11 +907,16 @@ def update_assignment_status(assignment_id):
     except Exception:
         if connection:
             connection.rollback()
+        if saved_photo_path and saved_photo_path.exists():
+            try:
+                saved_photo_path.unlink()
+            except OSError:
+                app.logger.exception("Could not remove an unsaved completion photo")
         app.logger.exception("Worker task update failed")
         flash("Could not update this task.", "error")
     finally:
         close_db(cursor, connection)
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("report_detail", report_id=report_id)) if report_id else redirect(url_for("dashboard"))
 
 
 @app.route("/uploads/<path:filename>")
@@ -891,14 +926,18 @@ def uploaded_file(filename):
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
+        safe_filename = Path(filename).name
         cursor.execute(
             "SELECT report.user_id AS owner_id, assignment.worker_id "
-            "FROM REPORT_IMAGE image JOIN PROBLEM_REPORT report ON report.report_id = image.report_id "
+            "FROM PROBLEM_REPORT report "
             "LEFT JOIN WORKER_ASSIGNMENT assignment ON assignment.assignment_id = ("
             "SELECT MAX(current_assignment.assignment_id) FROM WORKER_ASSIGNMENT current_assignment "
             "WHERE current_assignment.report_id = report.report_id) "
-            "WHERE image.image_path = %s",
-            (Path(filename).name,),
+            "WHERE EXISTS (SELECT 1 FROM REPORT_IMAGE image "
+            "WHERE image.report_id = report.report_id AND image.image_path = %s) "
+            "OR assignment.completion_image_path = %s "
+            "LIMIT 1",
+            (safe_filename, safe_filename),
         )
         report = cursor.fetchone()
         if not report:
@@ -932,6 +971,9 @@ def categories_api():
 
 @app.errorhandler(413)
 def request_too_large(_error):
+    if session.get("role") == "WORKER":
+        flash("Completion photo is too large. Images must be 10 MB or smaller.", "error")
+        return redirect(url_for("report_center"))
     flash("The upload is too large. Images must be 10 MB or smaller.", "error")
     return redirect(url_for("new_report"))
 
