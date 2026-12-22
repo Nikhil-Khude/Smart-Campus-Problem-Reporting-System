@@ -6,7 +6,7 @@
         <h1>Campus workers</h1>
         <p class="page-intro">Manage worker access and keep the people handling campus reports easy to find.</p>
     </div>
-    <a class="button button-primary worker-add-link" href="#add-worker"><span aria-hidden="true">＋</span> Add worker</a>
+    <button class="button button-primary worker-add-link" type="button" data-worker-dialog-open aria-haspopup="dialog" aria-controls="worker-dialog"><span aria-hidden="true">＋</span> Add worker</button>
 </section>
 
 <div class="worker-management-layout">
@@ -57,20 +57,14 @@
     </section>
 
     <aside class="worker-management-side">
-        <section class="panel worker-invite-panel" id="add-worker">
+        <section class="panel worker-invite-panel">
             <p class="eyebrow">WORKER ACCESS</p>
-            <h2>Approve a worker email</h2>
-            <p class="worker-panel-copy">Add the address the worker will use when creating their account.</p>
-            <form method="post" class="worker-invite-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="worker-email">Institutional email
-                    <input type="email" id="worker-email" name="email" maxlength="150" autocomplete="email" placeholder="name@university.edu" required>
-                </label>
-                <button class="button button-primary" type="submit">Add worker email <span aria-hidden="true">→</span></button>
-            </form>
+            <h2>Add a campus worker</h2>
+            <p class="worker-panel-copy">Approve the email they will use to create their worker account.</p>
+            <button class="button button-primary worker-invite-open" type="button" data-worker-dialog-open aria-haspopup="dialog" aria-controls="worker-dialog">Open worker form <span aria-hidden="true">→</span></button>
             <div class="worker-guidance">
                 <span aria-hidden="true">i</span>
-                <p>Share the app address and this exact email with the worker. The app does not send an invitation email.</p>
+                <p>Share the app address and exact approved email with the worker. The app does not send an invitation email.</p>
             </div>
         </section>
 
@@ -103,8 +97,50 @@
     </aside>
 </div>
 
+<dialog class="worker-dialog" id="worker-dialog" aria-labelledby="worker-dialog-title" aria-describedby="worker-dialog-help">
+    <div class="worker-dialog-card">
+        <div class="worker-dialog-heading">
+            <div>
+                <p class="eyebrow">WORKER ACCESS</p>
+                <h2 id="worker-dialog-title">Approve a worker email</h2>
+            </div>
+            <button class="worker-dialog-close" type="button" data-worker-dialog-close aria-label="Close add worker form">×</button>
+        </div>
+        <p class="worker-panel-copy" id="worker-dialog-help">The worker must register with this exact email before they can sign in.</p>
+        <form method="post" class="worker-invite-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="worker-email">Institutional email
+                <input type="email" id="worker-email" name="email" maxlength="150" autocomplete="email" placeholder="name@university.edu" required>
+            </label>
+            <button class="button button-primary" type="submit">Add worker email <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="worker-guidance">
+            <span aria-hidden="true">i</span>
+            <p>The email is approved in the system, but no invitation message is sent automatically. Share the app address with the worker.</p>
+        </div>
+    </div>
+</dialog>
+
 <script>
 (() => {
+    const dialog = document.getElementById("worker-dialog");
+    const openButtons = document.querySelectorAll("[data-worker-dialog-open]");
+    const closeButton = document.querySelector("[data-worker-dialog-close]");
+    const emailInput = document.getElementById("worker-email");
+
+    openButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            if (!dialog || typeof dialog.showModal !== "function") return;
+            dialog.showModal();
+            emailInput?.focus();
+        });
+    });
+
+    closeButton?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+
     const search = document.getElementById("worker-roster-search");
     const rows = Array.from(document.querySelectorAll("[data-worker-row]"));
     const emptyMessage = document.getElementById("worker-search-empty");

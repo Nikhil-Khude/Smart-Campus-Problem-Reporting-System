@@ -1449,3 +1449,21 @@ body.app-body {
     .pending-worker-list li { grid-template-columns: 28px minmax(0,1fr); }
     .pending-worker-status { grid-column: 2; justify-self: start; margin-top: -3px; }
 }
+
+/* Accessible add worker dialog */
+.worker-invite-open { display: flex; align-items: center; justify-content: center; width: 100%; gap: 8px; }
+.worker-invite-open span { font-size: 15px; }
+.worker-dialog { width: min(520px,calc(100vw - 28px)); max-width: none; max-height: calc(100vh - 28px); margin: auto; padding: 0; overflow: auto; border: 1px solid #e5e2dc; border-radius: 16px; color: #20263a; background: #fffdfa; box-shadow: 0 24px 70px rgba(23,33,62,.24); }
+.worker-dialog::backdrop { background: rgba(23,33,62,.48); backdrop-filter: blur(3px); }
+.worker-dialog-card { padding: 23px; }
+.worker-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.worker-dialog-heading h2 { margin: 5px 0 0; color: #20263a; font: 700 18px 'Manrope',sans-serif; }
+.worker-dialog-close { display: grid; flex: none; width: 34px; height: 34px; place-items: center; padding: 0; border: 1px solid #e7e4dd; border-radius: 9px; color: #62687a; background: #fff; font: 400 22px 'DM Sans',sans-serif; cursor: pointer; }
+.worker-dialog-close:hover,.worker-dialog-close:focus-visible { border-color: #c8c0f4; color: #5544c3; background: #f7f5ff; }
+.worker-dialog .worker-panel-copy { margin: 11px 0 18px; }
+.worker-dialog .worker-invite-form { gap: 14px; }
+.worker-dialog .worker-invite-form input { height: 43px; }
+.worker-dialog .worker-guidance { margin-top: 16px; }
+@media (max-width: 520px) {
+    .worker-dialog-card { padding: 18px; }
+}
