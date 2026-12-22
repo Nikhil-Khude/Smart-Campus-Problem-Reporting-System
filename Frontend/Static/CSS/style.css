@@ -1532,12 +1532,12 @@ body.app-body {
 
 .auth-brand .logo img.smart-campus-logo {
     display: block;
-    width: 34px !important;
-    height: 34px !important;
-    max-width: 34px !important;
-    max-height: 34px !important;
+    width: 46px !important;
+    height: 46px !important;
+    max-width: 46px !important;
+    max-height: 46px !important;
     object-fit: contain;
-    flex: 0 0 34px;
+    flex: 0 0 46px;
 }
 
 .auth-brand .logo span {
