@@ -106,7 +106,7 @@ const workerPasswordPattern =
 
 function showWorkerError(input, errorId, message) {
     const errorElement = document.getElementById(errorId);
-    const passwordWrapper = input.classList.contains("password-field")
+    const passwordWrapper = input.type === "password"
         ? input.closest(".password-wrapper")
         : null;
 
