@@ -1559,7 +1559,7 @@ body.app-body {
 }
 
 
-/* REFERENCE-MATCHED CURVED SPLIT — smooth S-shaped layered edge */
+/* SIMPLE STRAIGHT AUTHENTICATION SPLIT */
 .auth-page {
     position: relative;
     grid-template-columns: minmax(0, 50.5%) minmax(0, 49.5%);
@@ -1573,32 +1573,21 @@ body.app-body {
     position: relative;
     z-index: 1;
     min-width: 0;
-    overflow: visible;
+    overflow: hidden;
 }
 
 .auth-brand .brand-content {
     position: relative;
-    z-index: 3;
+    z-index: 2;
 }
 
-/* Lavender outer ribbon follows the left panel's curved edge. */
 .auth-brand::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    top: -12%;
-    right: -88px;
-    width: 176px;
-    height: 124%;
-    border-radius: 50%;
-    background: linear-gradient(155deg, #8d55ed 0%, #b88afa 48%, #7439dc 100%);
-    pointer-events: none;
+    content: none;
 }
 
-/* White inner sweep sits over the ribbon, leaving a slim curved purple band. */
 .auth-panel {
     position: relative;
-    z-index: 2;
+    z-index: 1;
     min-width: 0;
     box-sizing: border-box;
     padding: 30px clamp(18px, 3vw, 45px);
@@ -1646,11 +1635,6 @@ body.app-body {
         grid-template-columns: minmax(0, 48%) minmax(0, 52%);
     }
 
-    .auth-brand::after {
-        right: -76px;
-        width: 152px;
-    }
-
     .auth-panel .auth-form-wrap {
         max-width: 410px;
     }
@@ -1664,10 +1648,6 @@ body.app-body {
 
     .auth-brand {
         overflow: hidden;
-    }
-
-    .auth-brand::after {
-        display: none;
     }
 
     .auth-panel {
