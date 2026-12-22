@@ -1559,18 +1559,21 @@ body.app-body {
 }
 
 
-/* REFERENCE-MATCHED S-CURVE FOR ALL AUTHENTICATION PAGES */
+/* SMOOTH CURVED AUTHENTICATION SPLIT — reference-aligned */
 .auth-page {
     position: relative;
-    grid-template-columns: 51% 49%;
+    grid-template-columns: minmax(0, 50%) minmax(0, 50%);
     isolation: isolate;
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
 }
 
-/* Keep the campus image visible beneath the curved ribbon. */
 .auth-brand {
     position: relative;
     z-index: 0;
-    overflow: visible;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .auth-brand .brand-content {
@@ -1578,84 +1581,51 @@ body.app-body {
     z-index: 2;
 }
 
-/* Purple/lavender ribbon: broad near the top, tight through the middle,
-   then gently opens again toward the bottom like the supplied reference. */
 .auth-panel {
     position: relative;
     z-index: 1;
     min-width: 0;
+    box-sizing: border-box;
+    padding: 30px clamp(18px, 3vw, 45px);
+    overflow-x: hidden;
     overflow-y: auto;
-    overflow-x: visible;
-    background: transparent;
+    background: #fffdfa;
 }
 
+/* A pair of oversized ellipses creates a smooth, layered curved ribbon.
+   Unlike the previous polygon, these edges remain rounded at every point. */
 .auth-panel::before {
     content: "";
     position: absolute;
     z-index: 0;
-    top: -1px;
-    bottom: -1px;
-    left: -190px;
-    width: calc(100% + 190px);
-    background: linear-gradient(155deg, #6b35d5 0%, #a36bf0 48%, #7137dc 100%);
-    clip-path: polygon(
-        22% 0%,
-        20% 7%,
-        18% 14%,
-        16% 21%,
-        14% 28%,
-        13% 35%,
-        12% 42%,
-        12% 49%,
-        13% 56%,
-        14% 63%,
-        16% 70%,
-        18% 77%,
-        20% 84%,
-        22% 91%,
-        23% 100%,
-        100% 100%,
-        100% 0%
-    );
     pointer-events: none;
+    top: -24%;
+    bottom: -24%;
+    left: -250px;
+    width: 390px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, #8d55ed 0%, #b78af8 48%, #7138dc 100%);
 }
 
-/* White face of the curve. Its stronger S bend creates the sweeping
-   inward waist visible in the reference instead of a straight split. */
 .auth-panel::after {
     content: "";
     position: absolute;
     z-index: 1;
-    top: -1px;
-    bottom: -1px;
-    left: -190px;
-    width: calc(100% + 190px);
-    background: #fffdfa;
-    clip-path: polygon(
-        36% 0%,
-        33% 7%,
-        29% 14%,
-        25% 21%,
-        22% 28%,
-        20% 35%,
-        19% 42%,
-        19% 49%,
-        20% 56%,
-        21% 63%,
-        22% 70%,
-        23% 77%,
-        24% 84%,
-        25% 91%,
-        25% 100%,
-        100% 100%,
-        100% 0%
-    );
     pointer-events: none;
+    top: -24%;
+    bottom: -24%;
+    left: -282px;
+    width: 390px;
+    border-radius: 50%;
+    background: #fffdfa;
 }
 
 .auth-panel .auth-form-wrap {
     position: relative;
     z-index: 2;
+    width: min(100%, 440px);
+    min-width: 0;
+    margin-inline: auto;
 }
 
 .auth-panel .welcome-text {
@@ -1679,22 +1649,30 @@ body.app-body {
     max-height: 36px;
 }
 
-@media (max-width: 1000px) and (min-width: 851px) {
+@media (max-width: 1100px) and (min-width: 851px) {
     .auth-page {
-        grid-template-columns: 49% 51%;
+        grid-template-columns: minmax(0, 47%) minmax(0, 53%);
     }
 
-    .auth-panel::before,
+    .auth-panel::before {
+        left: -225px;
+        width: 350px;
+    }
+
     .auth-panel::after {
-        left: -150px;
-        width: calc(100% + 150px);
+        left: -255px;
+        width: 350px;
+    }
+
+    .auth-panel .auth-form-wrap {
+        max-width: 410px;
     }
 }
 
-/* The panels stack on narrow screens, so remove the desktop S-curve. */
+/* On narrow screens the panels stack; keep the form full-width and hide the ribbon. */
 @media (max-width: 850px) {
     .auth-page {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto 1fr;
     }
 
@@ -1703,7 +1681,7 @@ body.app-body {
     }
 
     .auth-panel {
-        overflow: hidden;
+        overflow: hidden auto;
         background: #fffdfa;
     }
 
