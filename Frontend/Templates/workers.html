@@ -1,9 +1,72 @@
 {% extends 'app_base.html' %}
 {% block content %}
-<section class="page-heading"><div><p class="eyebrow">SERVICE TEAM</p><h1>Campus workers</h1><p class="page-intro">Workers with accounts in the campus reporting system.</p></div></section>
-<section class="panel report-centre-panel">
-    <div class="panel-heading workers-heading"><div><p class="eyebrow">WORKER ROSTER</p><h2>{{ workers|length }} {{ 'worker' if workers|length == 1 else 'workers' }}</h2></div><span class="roster-note">Worker accounts are managed by your system administrator.</span></div>
-    {% if workers %}<div class="report-table-wrap"><table class="report-table workers-table"><thead><tr><th>Worker</th><th>Institutional email</th><th>Account created</th><th>Access</th></tr></thead><tbody>{% for worker in workers %}<tr><td><span class="worker-name-cell"><span>{{ worker.full_name[:1]|upper }}</span><strong>{{ worker.full_name }}</strong></span></td><td>{{ worker.institutional_email }}</td><td>{{ worker.created_at.strftime('%d %b %Y') if worker.created_at else '—' }}</td><td><span class="worker-access-pill">Active account</span></td></tr>{% endfor %}</tbody></table></div>
-    {% else %}<div class="panel-empty"><span class="empty-icon">♙</span><h3>No worker accounts yet</h3><p>Worker accounts will appear here after they are created in the system.</p></div>{% endif %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">SERVICE TEAM</p>
+        <h1>Campus workers</h1>
+        <p class="page-intro">Add an approved email, then the worker can set their own password.</p>
+    </div>
+</section>
+
+<section class="panel admin-actions-panel">
+    <h2>Add a worker email</h2>
+    <p class="page-intro">Enter the email the worker will use on the Set Up Account page. This prototype does not send email.</p>
+    <form method="post" class="detail-assign-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="worker-email">Worker email
+            <input type="email" id="worker-email" name="email" maxlength="150" autocomplete="email" required>
+        </label>
+        <button class="button button-primary" type="submit">Add worker email</button>
+    </form>
+</section>
+
+<section class="panel report-centre-panel" style="margin-top: 17px;">
+    <div class="panel-heading workers-heading">
+        <div><p class="eyebrow">WAITING FOR SETUP</p><h2>{{ pending_workers|length }} {{ 'email' if pending_workers|length == 1 else 'emails' }}</h2></div>
+        <span class="roster-note">Share the app address and exact email with each worker.</span>
+    </div>
+    {% if pending_workers %}
+    <div class="report-table-wrap">
+        <table class="report-table workers-table">
+            <thead><tr><th>Worker email</th><th>Added</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for pending in pending_workers %}
+                <tr>
+                    <td>{{ pending.institutional_email }}</td>
+                    <td>{{ pending.created_at.strftime('%d %b %Y') if pending.created_at else '—' }}</td>
+                    <td><span class="worker-access-pill">Waiting for setup</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="panel-empty"><span class="empty-icon">✉</span><h3>No worker emails waiting</h3><p>Added emails will appear here until the worker creates an account.</p></div>
+    {% endif %}
+</section>
+
+<section class="panel report-centre-panel" style="margin-top: 17px;">
+    <div class="panel-heading workers-heading">
+        <div><p class="eyebrow">WORKER ROSTER</p><h2>{{ workers|length }} {{ 'worker' if workers|length == 1 else 'workers' }}</h2></div>
+    </div>
+    {% if workers %}
+    <div class="report-table-wrap">
+        <table class="report-table workers-table">
+            <thead><tr><th>Worker</th><th>Institutional email</th><th>Account created</th><th>Access</th></tr></thead>
+            <tbody>
+                {% for worker in workers %}
+                <tr>
+                    <td><span class="worker-name-cell"><span>{{ worker.full_name[:1]|upper }}</span><strong>{{ worker.full_name }}</strong></span></td>
+                    <td>{{ worker.institutional_email }}</td>
+                    <td>{{ worker.created_at.strftime('%d %b %Y') if worker.created_at else '—' }}</td>
+                    <td><span class="worker-access-pill">Active account</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="panel-empty"><span class="empty-icon">♙</span><h3>No worker accounts yet</h3><p>Workers appear here after they complete setup with an email you added.</p></div>
+    {% endif %}
 </section>
 {% endblock %}
