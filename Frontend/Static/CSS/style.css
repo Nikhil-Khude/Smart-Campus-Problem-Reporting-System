@@ -56,7 +56,17 @@ body {
 .auth-brand {
     position: relative;
 
-    background: var(--navy);
+    background:
+    linear-gradient(
+        135deg,
+        rgba(48, 12, 100, 0.82),
+        rgba(65, 20, 125, 0.72)
+    ),
+    url("../Images/imcc-background.png");
+
+background-size: cover;
+background-position: center;
+background-repeat: no-repeat;
 
     color: white;
 
