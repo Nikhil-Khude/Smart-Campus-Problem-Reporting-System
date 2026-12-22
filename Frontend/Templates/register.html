@@ -262,8 +262,6 @@
 
                     <span class="field-error" id="passwordError"></span>
 
-                    <span class="field-error" id="passwordError"></span>
-
                 </div>
 
 
@@ -663,6 +661,18 @@ registerForm.addEventListener("submit", function(event) {
     if (!formValid) {
 
         event.preventDefault();
+
+        const firstInvalid = [
+            [nameInput, nameValid],
+            [emailInput, emailValid],
+            [passwordInput, passwordValid],
+            [confirmInput, confirmValid],
+            [termsInput, termsValid]
+        ].find(([, valid]) => !valid);
+
+        if (firstInvalid) {
+            firstInvalid[0].focus();
+        }
 
     }
 
