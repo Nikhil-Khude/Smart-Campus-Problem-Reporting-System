@@ -61,12 +61,22 @@
                 </div>
                 <div class="form-group">
                     <label for="password" class="field-label">Create password</label>
-                    <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                        <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false" data-password-target="password">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                     <small class="field-error" id="passwordError"></small>
                 </div>
                 <div class="form-group">
                     <label for="confirm_password" class="field-label">Confirm password</label>
-                    <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                        <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false" data-password-target="confirm_password">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                     <small class="field-error" id="confirmError"></small>
                 </div>
                 <button type="submit" class="login-button">Create Worker Account <span class="button-arrow">→</span></button>
@@ -86,13 +96,15 @@ const confirmInput = document.getElementById("confirm_password");
 
 function showWorkerError(input, errorId, message) {
     document.getElementById(errorId).textContent = message;
-    input.classList.add("input-invalid");
+    input.classList.add("invalid");
+    document.getElementById(errorId).classList.add("show");
     input.setAttribute("aria-invalid", "true");
 }
 
 function clearWorkerError(input, errorId) {
     document.getElementById(errorId).textContent = "";
-    input.classList.remove("input-invalid");
+    input.classList.remove("invalid");
+    document.getElementById(errorId).classList.remove("show");
     input.removeAttribute("aria-invalid");
 }
 
@@ -172,7 +184,7 @@ passwordInput.addEventListener("blur", validateWorkerPassword);
 confirmInput.addEventListener("blur", validateWorkerConfirm);
 
 nameInput.addEventListener("input", () => {
-    if (nameInput.classList.contains("input-invalid")) validateWorkerName();
+    if (nameInput.classList.contains("invalid")) validateWorkerName();
 });
 emailInput.addEventListener("input", () => {
     if (emailInput.classList.contains("input-invalid")) validateWorkerEmail();
@@ -183,6 +195,20 @@ passwordInput.addEventListener("input", () => {
 });
 confirmInput.addEventListener("input", () => {
     if (confirmInput.classList.contains("input-invalid")) validateWorkerConfirm();
+});
+
+
+document.querySelectorAll(".toggle-password").forEach(button => {
+    button.addEventListener("click", () => {
+        const target = document.getElementById(button.dataset.passwordTarget);
+        const showing = target.type === "password";
+        target.type = showing ? "text" : "password";
+        button.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+        button.setAttribute("aria-pressed", String(showing));
+        button.innerHTML = showing
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 3.1-.5"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
 });
 
 workerSetupForm.addEventListener("submit", event => {
