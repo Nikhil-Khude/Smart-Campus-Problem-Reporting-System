@@ -97,7 +97,7 @@ function clearWorkerError(input, errorId) {
 }
 
 const workerPasswordPattern =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,128}$/;
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$/;
 
 function validateWorkerName() {
     const name = nameInput.value.trim();
@@ -113,7 +113,7 @@ function validateWorkerName() {
         showWorkerError(nameInput, "nameError", "Name cannot exceed 100 characters.");
         return false;
     }
-    if (!/^[A-Za-zÀ-ÿ\\s.'-]+$/.test(name)) {
+    if (!/^[A-Za-zÀ-ÿ\s.'-]+$/.test(name)) {
         showWorkerError(nameInput, "nameError", "Name can contain only letters, spaces, apostrophes, dots and hyphens.");
         return false;
     }
