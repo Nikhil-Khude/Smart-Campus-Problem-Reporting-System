@@ -62,7 +62,7 @@
                         </select>
                     </label>
                     <label for="resolution-target-date">Resolution target date
-                        <input id="resolution-target-date" type="date" name="due_at" value="{{ report.due_at.strftime('%Y-%m-%d') if report.due_at else '' }}">
+                        <input id="resolution-target-date" type="date" name="due_at" min="{{ min_due_date }}" value="{{ report.due_at.strftime('%Y-%m-%d') if report.due_at and report.due_at.strftime('%Y-%m-%d') >= min_due_date else '' }}">
                     </label>
                     <button class="button button-primary" type="submit">{{ 'Update assignment' if report.worker_name else 'Assign report' }} <span aria-hidden="true">→</span></button>
                 </form>

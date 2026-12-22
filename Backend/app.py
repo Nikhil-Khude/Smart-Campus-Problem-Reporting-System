@@ -483,6 +483,7 @@ def report_detail(report_id):
         return render_template(
             "report_detail.html", report=report, workers=workers, role=session["role"],
             history=history, page="reports", page_title=f"Report #{report_id}",
+            min_due_date=date.today().isoformat(),
         )
     except Exception:
         app.logger.exception("Could not load report details")
@@ -793,10 +794,10 @@ def assign_report(report_id):
             due_at = datetime.strptime(due_value, "%Y-%m-%d").date()
             if due_at < date.today():
                 flash("Due date cannot be in the past.", "error")
-                return redirect(url_for("dashboard"))
+                return redirect(url_for("report_detail", report_id=report_id))
         except ValueError:
             flash("Choose a valid due date.", "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("report_detail", report_id=report_id))
 
     connection = cursor = None
     try:
