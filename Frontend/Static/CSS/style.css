@@ -1521,11 +1521,24 @@ body.app-body {
 
 /* SMART CAMPUS NEW LOGO */
 
-.smart-campus-logo {
-    width: 65px;
-    height: 55px;
+.logo img.smart-campus-logo {
+    width: 38px !important;
+    height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
     object-fit: contain;
-    border-radius: 8px;
+    display: block;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo span {
+    font-size: 20px;
+    font-weight: 700;
 }
 
 .sidebar-logo {
