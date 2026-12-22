@@ -1559,56 +1559,107 @@ body.app-body {
 }
 
 
-/* CLEAR, SINGLE-SWEEP CURVED AUTHENTICATION SPLIT */
+/* REFERENCE-MATCHED LAYERED CURVE FOR ALL AUTHENTICATION PAGES */
 .auth-page {
     position: relative;
     grid-template-columns: 51% 49%;
     isolation: isolate;
 }
 
-/* Let the purple branding panel flow into the form panel as one broad curve. */
+/* Keep the campus image panel beneath the curved white edge. */
 .auth-brand {
     position: relative;
-    z-index: 2;
+    z-index: 0;
     overflow: visible;
-}
-
-/* The wide ellipse creates the visible curved purple edge. */
-.auth-brand::after {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    top: -16%;
-    right: -132px;
-    width: 264px;
-    height: 132%;
-    border-radius: 50%;
-    background: linear-gradient(155deg, #7b3be0 0%, #a66cf5 48%, #6b2bcf 100%);
-    pointer-events: none;
 }
 
 .auth-brand .brand-content {
     position: relative;
-    z-index: 3;
+    z-index: 2;
 }
 
+/* The panel itself is transparent so the two curved layers can overlap it. */
 .auth-panel {
     position: relative;
     z-index: 1;
     min-width: 0;
     overflow-y: auto;
+    overflow-x: visible;
+    background: transparent;
+}
+
+/* Soft lavender outer ribbon. Its changing inset makes the sweeping curve. */
+.auth-panel::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: -1px;
+    bottom: -1px;
+    left: -190px;
+    width: calc(100% + 190px);
+    background: linear-gradient(155deg, #e8ddff 0%, #c9a8ff 48%, #a77af0 100%);
+    clip-path: polygon(
+        29% 0%,
+        25% 8%,
+        21% 16%,
+        18% 24%,
+        16% 32%,
+        15% 40%,
+        15% 48%,
+        16% 56%,
+        18% 64%,
+        20% 72%,
+        23% 80%,
+        26% 88%,
+        29% 96%,
+        31% 100%,
+        100% 100%,
+        100% 0%
+    );
+    pointer-events: none;
+}
+
+/* White inner sweep: narrowest at the middle, opening toward both ends. */
+.auth-panel::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: -1px;
+    bottom: -1px;
+    left: -170px;
+    width: calc(100% + 170px);
+    background: #fffdfa;
+    clip-path: polygon(
+        31% 0%,
+        27% 8%,
+        23% 16%,
+        20% 24%,
+        18% 32%,
+        17% 40%,
+        17% 48%,
+        18% 56%,
+        20% 64%,
+        22% 72%,
+        25% 80%,
+        28% 88%,
+        31% 96%,
+        33% 100%,
+        100% 100%,
+        100% 0%
+    );
+    pointer-events: none;
 }
 
 .auth-panel .auth-form-wrap {
     position: relative;
-    z-index: 4;
+    z-index: 2;
 }
 
 .auth-panel .welcome-text {
     text-align: center;
 }
 
-/* Keep the cap clearly visible, but proportional to the welcome heading. */
+/* Keep the cap visible and slightly larger above the welcome heading. */
 .auth-welcome-cap {
     display: flex;
     justify-content: center;
@@ -1625,18 +1676,23 @@ body.app-body {
     max-height: 36px;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1000px) and (min-width: 851px) {
     .auth-page {
         grid-template-columns: 49% 51%;
     }
 
-    .auth-brand::after {
-        right: -112px;
-        width: 224px;
+    .auth-panel::before {
+        left: -150px;
+        width: calc(100% + 150px);
+    }
+
+    .auth-panel::after {
+        left: -132px;
+        width: calc(100% + 132px);
     }
 }
 
-/* On narrow screens the two panels stack, so use a horizontal curved sweep. */
+/* On mobile the panels stack; remove the vertical sweep and keep a soft join. */
 @media (max-width: 850px) {
     .auth-page {
         grid-template-columns: 1fr;
@@ -1644,19 +1700,16 @@ body.app-body {
     }
 
     .auth-brand {
-        overflow: visible;
-    }
-
-    .auth-brand::after {
-        top: auto;
-        right: -8%;
-        bottom: -62px;
-        width: 116%;
-        height: 124px;
-        border-radius: 50%;
+        overflow: hidden;
     }
 
     .auth-panel {
-        z-index: 1;
+        overflow: hidden;
+        background: #fffdfa;
+    }
+
+    .auth-panel::before,
+    .auth-panel::after {
+        display: none;
     }
 }
