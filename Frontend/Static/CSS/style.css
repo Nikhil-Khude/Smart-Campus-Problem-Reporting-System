@@ -1518,3 +1518,20 @@ body.app-body {
 .worker-completion-form .button { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 39px; margin-top: 1px; }
 .worker-completion-form .button span { font-size: 15px; }
 >>>>>>> 7f43ecaccb021abb0fb6f677b7cd63f2a99af354
+
+/* SMART CAMPUS NEW LOGO */
+
+.smart-campus-logo {
+    width: 65px;
+    height: 55px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.sidebar-logo {
+    width: 45px;
+    height: 45px;
+    object-fit: contain;
+    border-radius: 8px;
+    flex-shrink: 0;
+}

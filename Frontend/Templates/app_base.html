@@ -12,7 +12,12 @@
 <body class="app-body">
 <div class="app-layout">
     <aside class="app-sidebar">
-        <a class="sidebar-brand" href="{{ url_for('dashboard') }}"><span class="brand-glyph">S</span><span>Smart Campus<small>ISSUE REPORTING</small></span></a>
+        <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+    <img src="{{ url_for('static', filename='Images/smart-campus-logo.png') }}"
+         alt="Smart Campus Logo"
+         class="sidebar-logo">
+    <span>Smart Campus<small>ISSUE REPORTING</small></span>
+</a>
         <div class="sidebar-profile">
             <div class="sidebar-avatar">{{ (session.get('full_name', 'SC')[:1])|upper }}</div>
             <div><strong>{{ session.get('full_name', 'Campus user') }}</strong><span>{{ {'STUDENT':'Student', 'ADMIN':'Administrator', 'WORKER':'Campus worker'}.get(role, role|title) }}</span></div>
