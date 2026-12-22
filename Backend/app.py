@@ -142,7 +142,7 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
 
 
 def send_resolution_email(recipient_email, student_name, report_id, report_title):
-    """Send the student a report resolution summary through the configured mailbox."""
+    """Email the student a clear summary when their campus report is resolved."""
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_username = os.getenv("SMTP_USERNAME", "").strip()
@@ -157,20 +157,23 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
     reference = f"SC-{report_id:04d}"
     resolution_date = datetime.now().strftime("%d %B %Y")
     message = EmailMessage()
-    message["Subject"] = f"Your campus report {reference} has been resolved"
-    message["From"] = formataddr(("Smart Campus", sender_email))
+    message["Subject"] = f"Your Smart Campus report {reference} has been resolved"
+    message["From"] = formataddr(("Smart Campus Administration", sender_email))
     message["To"] = recipient_email
     message.set_content(
         f"Dear {student_name},\n\n"
-        "Your reported problem has been successfully resolved.\n\n"
+        "We are pleased to inform you that your reported problem has been successfully resolved.\n\n"
         "Report Details:\n\n"
         f"- Report ID: {reference}\n"
         f"- Issue: {report_title}\n"
         "- Status: Resolved\n"
         f"- Resolution Date: {resolution_date}\n\n"
-        "Please log in to Smart Campus to verify the resolution.\n\n"
+        "The campus team has taken the necessary action to resolve your reported issue.\n\n"
+        "Kindly log in to your student portal and verify the resolution.\n\n"
+        "Thank you for your patience and cooperation.\n\n"
         "Regards,\n"
-        "Smart Campus"
+        "Smart Campus Administration\n"
+        "Smart Campus Problem Reporting System"
     )
 
     with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
