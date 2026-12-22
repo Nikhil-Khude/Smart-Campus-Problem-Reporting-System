@@ -30,12 +30,52 @@
     </div>
     <aside class="detail-side-column">
         <section class="service-card"><p class="eyebrow">SERVICE DETAILS</p><h2>Report information</h2><div class="service-row"><span>Current status</span><strong>{{ report.status|replace('_',' ')|title }}</strong></div><div class="service-row"><span>Assigned team</span><strong>{{ report.worker_name or 'Awaiting assignment' }}</strong></div><div class="service-row"><span>Target date</span><strong>{{ report.due_at.strftime('%d %b %Y') if report.due_at else 'To be confirmed' }}</strong></div><div class="service-help"><span>i</span><p>Updates to this report will appear in your notifications.</p></div></section>
-        {% if role == 'ADMIN' %}<section class="panel admin-actions-panel"><p class="eyebrow">ADMIN REVIEW</p><h2>Manage this report</h2>
-            {% if report.status in ['SUBMITTED','UNDER_REVIEW'] %}<div class="detail-action-row"><form method="post" action="{{ url_for('review_report', report_id=report.report_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-primary" name="action" value="review">Mark under review</button><button class="button button-danger" name="action" value="reject">Reject report</button></form></div>{% endif %}
-            {% if report.status not in ['RESOLVED','REJECTED'] %}<form class="detail-assign-form" method="post" action="{{ url_for('assign_report', report_id=report.report_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Assign to campus worker<select name="worker_id" required><option value="">Select a worker</option>{% for worker in workers or [] %}<option value="{{ worker.user_id }}">{{ worker.full_name }}</option>{% endfor %}</select></label><label>Resolution target date<input type="date" name="due_at"></label><button class="button button-primary" type="submit">Assign report →</button></form>{% endif %}
-        </section>{% endif %}
+        {% if role == 'ADMIN' %}
+        <section class="panel admin-actions-panel assignment-panel">
+            <p class="eyebrow">ADMIN REVIEW</p>
+            <h2>Manage this report</h2>
+            {% if report.status in ['SUBMITTED','UNDER_REVIEW'] %}
+            <div class="detail-action-row">
+                <form method="post" action="{{ url_for('review_report', report_id=report.report_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button button-primary" name="action" value="review">Mark under review</button>
+                    <button class="button button-danger" name="action" value="reject">Reject report</button>
+                </form>
+            </div>
+            {% endif %}
+            {% if report.status not in ['RESOLVED','REJECTED'] %}
+            <div class="assignment-block">
+                <div class="assignment-heading">
+                    <div><p class="eyebrow">WORKER ASSIGNMENT</p><h3>Assign a campus worker</h3></div>
+                </div>
+                <p class="assignment-copy">Choose the worker responsible for this report and set a target date for the repair.</p>
+                {% if workers %}
+                <form class="detail-assign-form assignment-form" method="post" action="{{ url_for('assign_report', report_id=report.report_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="assigned-worker">Campus worker
+                        <select id="assigned-worker" name="worker_id" required>
+                            <option value="">Select a worker</option>
+                            {% for worker in workers %}
+                            <option value="{{ worker.user_id }}" {% if report.worker_name == worker.full_name %}selected{% endif %}>{{ worker.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label for="resolution-target-date">Resolution target date
+                        <input id="resolution-target-date" type="date" name="due_at" value="{{ report.due_at.strftime('%Y-%m-%d') if report.due_at else '' }}">
+                    </label>
+                    <button class="button button-primary" type="submit">{{ 'Update assignment' if report.worker_name else 'Assign report' }} <span aria-hidden="true">→</span></button>
+                </form>
+                {% else %}
+                <div class="assignment-empty">
+                    <p>No worker accounts are available to assign yet.</p>
+                    <a href="{{ url_for('workers_page') }}">Add an approved worker email <span aria-hidden="true">→</span></a>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
         {% if role == 'WORKER' and report.assignment_id and report.assignment_status != 'COMPLETED' %}<section class="panel admin-actions-panel"><p class="eyebrow">TASK UPDATE</p><h2>Update progress</h2>{% if report.assignment_status == 'ASSIGNED' %}<form method="post" action="{{ url_for('update_assignment_status', assignment_id=report.assignment_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-primary" name="status" value="IN_PROGRESS">Start work →</button></form>{% elif report.assignment_status == 'IN_PROGRESS' %}<form method="post" action="{{ url_for('update_assignment_status', assignment_id=report.assignment_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-primary" name="status" value="COMPLETED">Mark resolved →</button></form>{% endif %}</section>{% endif %}
     </aside>
 </div>
 {% endblock %}
-
