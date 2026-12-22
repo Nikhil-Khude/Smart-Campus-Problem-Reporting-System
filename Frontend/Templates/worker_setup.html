@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Campus | Set Up Worker Account</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+</head>
+<body>
+<div class="auth-page">
+    <section class="auth-brand">
+        <div class="brand-content">
+            <div class="logo"><div class="logo-icon">SC</div><span>Smart Campus</span></div>
+            <div class="brand-main">
+                <p class="brand-label">CAMPUS WORKER ACCESS</p>
+                <h1>Ready to help<br>make campus <span>better.</span></h1>
+                <p class="brand-description">Set up your worker account with the email assigned by your administrator.</p>
+            </div>
+            <div class="brand-quote"><div class="quote-line"></div><p>Use the same email your administrator added to the campus worker roster.</p></div>
+        </div>
+        <div class="orb orb-one"></div>
+        <div class="orb orb-two"></div>
+        <div class="brand-footer">SMART CAMPUS PROBLEM REPORTING SYSTEM</div>
+    </section>
+    <main class="auth-panel">
+        <div class="auth-form-wrap">
+            <div class="welcome-text">
+                <p class="welcome-label">FIRST TIME HERE?</p>
+                <h2>Set up worker account</h2>
+                <p>Enter the email your administrator assigned, then choose a password.</p>
+            </div>
+            <form method="post" action="{{ url_for('worker_setup') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if error %}<div class="server-message error-message">{{ error }}</div>{% endif %}
+                <div class="form-group">
+                    <label for="full_name" class="field-label">Full name</label>
+                    <input type="text" id="full_name" name="full_name" minlength="2" maxlength="100" autocomplete="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email" class="field-label">Assigned email</label>
+                    <input type="email" id="email" name="email" maxlength="150" autocomplete="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password" class="field-label">Create password</label>
+                    <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    <span class="password-hint">Use at least 8 characters.</span>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password" class="field-label">Confirm password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="login-button">Create Worker Account <span class="button-arrow">→</span></button>
+                <div class="auth-switch">Already set up? <a href="{{ url_for('login') }}">Sign in</a></div>
+            </form>
+            <div class="security-note"><span class="security-icon">🔒</span>Your password is stored as a secure hash</div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

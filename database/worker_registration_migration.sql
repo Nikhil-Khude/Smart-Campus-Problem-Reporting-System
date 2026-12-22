@@ -1,0 +1,9 @@
+USE smart_campus;
+
+CREATE TABLE IF NOT EXISTS WORKER_REGISTRATION (
+    registration_id INT AUTO_INCREMENT PRIMARY KEY,
+    institutional_email VARCHAR(150) NOT NULL UNIQUE,
+    added_by INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_worker_registration_admin FOREIGN KEY (added_by) REFERENCES `USER` (user_id) ON DELETE CASCADE
+);

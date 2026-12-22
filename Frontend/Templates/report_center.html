@@ -1,13 +1,13 @@
 {% extends 'app_base.html' %}
 {% block content %}
 <section class="page-heading">
-    <div><p class="eyebrow">{{ 'CAMPUS OPERATIONS' if role == 'ADMIN' else 'REPORT ACTIVITY' }}</p><h1>{{ 'Progress monitor' if page == 'progress' else ('All reports' if role == 'ADMIN' else ('My tasks' if role == 'WORKER' else 'My reports')) }}</h1><p class="page-intro">Search reports and check their current status.</p></div>
+    <div><p class="eyebrow">{{ 'CAMPUS OPERATIONS' if role == 'ADMIN' else 'REPORT ACTIVITY' }}</p><h1>{{ 'Progress monitor' if page == 'progress' else ('All reports' if role == 'ADMIN' else ('My tasks' if role == 'WORKER' else 'My reports')) }}</h1><p class="page-intro">{{ 'Filter assigned tasks by their work status.' if role == 'WORKER' else 'Search reports and check their current status.' }}</p></div>
     {% if role == 'STUDENT' %}<a class="button button-primary" href="{{ url_for('new_report') }}"><span class="button-plus">＋</span> Report an issue</a>{% endif %}
 </section>
 <section class="panel report-centre-panel">
     <form class="report-filters" method="get" action="{{ url_for('report_center') }}">
-        <label class="search-field"><span>⌕</span><input type="search" name="q" value="{{ search or '' }}" placeholder="Search by report or location" aria-label="Search reports"></label>
-        <label class="filter-select"><span class="sr-only">Filter by status</span><select name="status"><option value="">All statuses</option>{% for value, label in [('SUBMITTED','Submitted'),('UNDER_REVIEW','Under review'),('ASSIGNED','Assigned'),('IN_PROGRESS','In progress'),('RESOLVED','Resolved'),('REJECTED','Rejected')] %}<option value="{{ value }}" {{ 'selected' if selected_status == value else '' }}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="search-field"><span>⌕</span><input type="search" name="q" value="{{ search or '' }}" placeholder="{{ 'Search tasks by title or location' if role == 'WORKER' else 'Search by report or location' }}" aria-label="Search reports"></label>
+        <label class="filter-select"><span class="sr-only">{{ 'Filter tasks by status' if role == 'WORKER' else 'Filter reports by status' }}</span><select name="status"><option value="">{{ 'All tasks' if role == 'WORKER' else 'All statuses' }}</option>{% if role == 'WORKER' %}{% for value, label in [('ASSIGNED','Assigned'),('IN_PROGRESS','In progress'),('COMPLETED','Completed')] %}<option value="{{ value }}" {{ 'selected' if selected_status == value else '' }}>{{ label }}</option>{% endfor %}{% else %}{% for value, label in [('SUBMITTED','Submitted'),('UNDER_REVIEW','Under review'),('ASSIGNED','Assigned'),('IN_PROGRESS','In progress'),('RESOLVED','Resolved'),('REJECTED','Rejected')] %}<option value="{{ value }}" {{ 'selected' if selected_status == value else '' }}>{{ label }}</option>{% endfor %}{% endif %}</select></label>
         <button class="button button-light" type="submit">Filter</button>
         {% if search or selected_status %}<a class="clear-filters" href="{{ url_for('report_center') }}">Clear</a>{% endif %}
     </form>
@@ -19,14 +19,20 @@
             <td><span class="table-id">#SC-{{ '%04d'|format(report.report_id) }}</span><small class="table-location">{{ report.location or 'Location not added' }}</small></td>
             {% if role == 'ADMIN' %}<td>{{ report.reporter_name }}</td>{% endif %}
             <td><span class="priority-pill priority-{{ report.severity|lower }}">{{ 'Urgent' if report.severity == 'CRITICAL' else report.severity|title }}</span></td>
-            <td><span class="status-pill status-{{ report.status|lower|replace('_', '-') }}">{{ report.status|replace('_', ' ')|title }}</span></td>
+            <td>
+                {% if role == 'WORKER' %}
+                <span class="status-pill status-{{ 'resolved' if report.assignment_status == 'COMPLETED' else report.assignment_status|lower|replace('_', '-') }}">{{ 'Completed' if report.assignment_status == 'COMPLETED' else report.assignment_status|replace('_', ' ')|title }}</span>
+                {% else %}
+                <span class="status-pill status-{{ report.status|lower|replace('_', '-') }}">{{ report.status|replace('_', ' ')|title }}</span>
+                {% endif %}
+            </td>
             <td>{{ report.updated_at.strftime('%d %b %Y') if report.updated_at else '—' }}</td>
             <td><a class="row-arrow" href="{{ url_for('report_detail', report_id=report.report_id) }}" aria-label="Open report">↗</a></td>
         </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}
-    <div class="panel-empty"><span class="empty-icon">⌕</span><h3>No matching reports</h3><p>Try a different search or status filter.</p></div>
+    <div class="panel-empty"><span class="empty-icon">⌕</span><h3>{{ 'No matching tasks' if role == 'WORKER' else 'No matching reports' }}</h3><p>Try a different search or status filter.</p></div>
     {% endif %}
-    <div class="table-footer"><span>{{ reports|length }} {{ 'report' if reports|length == 1 else 'reports' }}</span><span>Sorted by most recent</span></div>
+    <div class="table-footer"><span>{{ reports|length }} {{ ('task' if reports|length == 1 else 'tasks') if role == 'WORKER' else ('report' if reports|length == 1 else 'reports') }}</span><span>Sorted by most recent</span></div>
 </section>
 {% endblock %}
