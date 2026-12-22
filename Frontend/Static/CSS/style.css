@@ -1557,3 +1557,82 @@ body.app-body {
     border-radius: 8px;
     flex: 0 0 36px;
 }
+
+/* CURVED AUTHENTICATION LAYOUT + WELCOME CAP */
+.auth-page {
+    position: relative;
+}
+
+.auth-page::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    top: -14%;
+    left: calc(42% - 49px);
+    width: 154px;
+    height: 128%;
+    border-radius: 50%;
+    background: linear-gradient(155deg, #5725bd 8%, #8b43ed 58%, #b17aff 100%);
+    pointer-events: none;
+}
+
+.auth-page::after {
+    content: "";
+    position: absolute;
+    z-index: 4;
+    top: -14%;
+    left: calc(42% - 28px);
+    width: 137px;
+    height: 128%;
+    border-radius: 50%;
+    background: var(--surface);
+    pointer-events: none;
+}
+
+.auth-brand .brand-content,
+.auth-panel .auth-form-wrap {
+    position: relative;
+    z-index: 5;
+}
+
+.auth-welcome-cap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 8px;
+    color: #5424bd;
+}
+
+.auth-welcome-cap svg {
+    display: block;
+    width: 70px;
+    height: 54px;
+}
+
+.auth-panel .welcome-text {
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .auth-page::before {
+        left: calc(42% - 35px);
+        width: 112px;
+    }
+
+    .auth-page::after {
+        left: calc(42% - 19px);
+        width: 96px;
+    }
+
+    .auth-welcome-cap svg {
+        width: 58px;
+        height: 46px;
+    }
+}
+
+@media (max-width: 600px) {
+    .auth-page::before,
+    .auth-page::after {
+        display: none;
+    }
+}
