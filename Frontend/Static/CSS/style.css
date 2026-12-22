@@ -1657,3 +1657,20 @@ body.app-body {
         border-radius: 50%;
     }
 }
+
+/* Smaller graduation cap above authentication welcome headings */
+.auth-welcome-cap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 8px;
+    line-height: 0;
+}
+
+.auth-welcome-cap svg {
+    display: block;
+    width: 36px;
+    height: 30px;
+    max-width: 36px;
+    max-height: 30px;
+}
