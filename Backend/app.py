@@ -1163,14 +1163,26 @@ def assign_report(report_id):
             return redirect(url_for("report_detail", report_id=report_id))
 
     connection = cursor = None
+    assignment_email = None
+    assignment_saved = False
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT user_id FROM `USER` WHERE user_id = %s AND role = 'WORKER'", (worker_id,))
-        if not cursor.fetchone():
+        cursor.execute(
+            "SELECT user_id, full_name, institutional_email FROM `USER` "
+            "WHERE user_id = %s AND role = 'WORKER'",
+            (worker_id,),
+        )
+        worker = cursor.fetchone()
+        if not worker:
             flash("That worker account is not available.", "error")
             return redirect(url_for("dashboard"))
-        cursor.execute("SELECT status FROM PROBLEM_REPORT WHERE report_id = %s", (report_id,))
+        cursor.execute(
+            "SELECT report.status, report.title, report.location, category.category_name "
+            "FROM PROBLEM_REPORT report JOIN CATEGORY category ON category.category_id = report.category_id "
+            "WHERE report.report_id = %s",
+            (report_id,),
+        )
         report = cursor.fetchone()
         if not report or not can_transition_status(report["status"], "ASSIGNED", "ADMIN"):
             flash("This report cannot be assigned.", "error")
@@ -1195,7 +1207,16 @@ def assign_report(report_id):
         cursor.execute("UPDATE PROBLEM_REPORT SET status = 'ASSIGNED' WHERE report_id = %s", (report_id,))
         record_status_change(cursor, report_id, session["user_id"], report["status"], "ASSIGNED", "Assigned to a campus worker")
         connection.commit()
-        flash("Report assigned to the worker.", "success")
+        assignment_saved = True
+        assignment_email = {
+            "worker_id": worker["user_id"],
+            "worker_email": worker["institutional_email"],
+            "worker_name": worker["full_name"],
+            "report_title": report["title"],
+            "category_name": report["category_name"],
+            "location": report["location"],
+            "due_date": due_at,
+        }
     except Exception:
         if connection:
             connection.rollback()
@@ -1203,6 +1224,28 @@ def assign_report(report_id):
         flash("Could not assign this report.", "error")
     finally:
         close_db(cursor, connection)
+
+    if assignment_saved and assignment_email:
+        try:
+            send_worker_assignment_email(
+                assignment_email["worker_email"],
+                assignment_email["worker_name"],
+                report_id,
+                assignment_email["report_title"],
+                assignment_email["category_name"],
+                assignment_email["location"],
+                assignment_email["due_date"],
+            )
+        except Exception:
+            app.logger.exception("Worker assignment email could not be sent")
+            flash("Report assigned, but the worker email could not be sent. Check the SMTP settings.", "error")
+        else:
+            try:
+                record_email_notification(report_id, assignment_email["worker_id"])
+            except Exception:
+                app.logger.exception("Worker email sent, but its notification record could not be saved")
+            flash("Report assigned and the worker was notified by email.", "success")
+
     return redirect(url_for("report_detail", report_id=report_id))
 
 
