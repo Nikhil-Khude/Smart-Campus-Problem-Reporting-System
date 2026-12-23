@@ -451,6 +451,7 @@ def login():
             email=email,
             role=user["role"],
         )
+        flash("Login successful. Welcome to Smart Campus!", "success")
         return redirect(url_for("dashboard"))
     except Exception:
         app.logger.exception("Login failed")
