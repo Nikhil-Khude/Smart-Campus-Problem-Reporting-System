@@ -397,6 +397,12 @@ def login():
         close_db(cursor, connection)
 
 
+@app.route("/forgot-password", methods=["GET"])
+def forgot_password():
+    return render_template("forgot_password.html")
+
+
+
 def fetch_reports(role, user_id, search="", status=""):
     """Return reports visible to the signed-in role, with optional safe filters."""
     connection = cursor = None

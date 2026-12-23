@@ -73,10 +73,11 @@ Install the test tools and run the checks from the project root:
 
 ```bash
 pip install -r Backend/requirements-dev.txt
+ruff check Backend
 pytest Backend/tests
 python -m py_compile Backend/app.py Backend/db.py Backend/create_staff.py
 ```
 
-The pytest suite covers access rules, valid report transitions, CSRF protection, secret-key checks and image uploads. It does not need a running MySQL server.
+The pytest suite covers access rules, valid report transitions, CSRF protection, secret-key checks and image uploads. It does not need a running MySQL server. Run `ruff format Backend` to apply the configured Python formatter before committing.
 
 To check the database connection manually, run `python Backend/check_db.py` after setting up `.env` and the schema.

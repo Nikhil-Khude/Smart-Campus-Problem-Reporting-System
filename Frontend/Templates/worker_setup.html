@@ -8,12 +8,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+    <style>
+        .worker-field-error { display: block; color: #dc2626; font-size: 12px; margin-top: 5px; }
+        .worker-field-error:empty { display: none; }
+        .worker-validation-invalid { border: 1.5px solid #dc2626 !important; outline: none !important; box-shadow: 0 0 0 2px rgba(220,38,38,.08) !important; }
+    </style>
 </head>
 <body>
 <div class="auth-page">
     <section class="auth-brand">
         <div class="brand-content">
-            <div class="logo"><div class="logo-icon">SC</div><span>Smart Campus</span></div>
+            <div class="logo">
+    <img src="{{ url_for('static', filename='Images/smart-campus-logo.png') }}"
+         alt="Smart Campus Logo"
+         class="smart-campus-logo">
+    <span>Smart Campus</span>
+</div>
             <div class="brand-main">
                 <p class="brand-label">CAMPUS WORKER ACCESS</p>
                 <h1>Ready to help<br>make campus <span>better.</span></h1>
@@ -28,29 +38,52 @@
     <main class="auth-panel">
         <div class="auth-form-wrap">
             <div class="welcome-text">
+
+            <div class="auth-welcome-cap" aria-hidden="true">
+                <svg viewBox="0 0 64 52" role="img" focusable="false">
+                    <path d="M3 17.5 30.7 5.4a3.2 3.2 0 0 1 2.6 0L61 17.5a2 2 0 0 1 0 3.7L33.3 33.3a3.2 3.2 0 0 1-2.6 0L3 21.2a2 2 0 0 1 0-3.7Z" fill="currentColor"/>
+                    <path d="M12 26.2v10.1c0 4.2 9.1 10.1 20 10.1s20-5.9 20-10.1V26.2L33.3 34a3.2 3.2 0 0 1-2.6 0L12 26.2Z" fill="currentColor"/>
+                    <path d="M58.5 20.5v17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="58.5" cy="40.5" r="3.4" fill="currentColor"/>
+                </svg>
+            </div>
                 <p class="welcome-label">FIRST TIME HERE?</p>
                 <h2>Set up worker account</h2>
                 <p>Enter the email your administrator assigned, then choose a password.</p>
             </div>
-            <form method="post" action="{{ url_for('worker_setup') }}">
+            <form method="post" action="{{ url_for('worker_setup') }}" id="workerSetupForm" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% if error %}<div class="server-message error-message">{{ error }}</div>{% endif %}
                 <div class="form-group">
                     <label for="full_name" class="field-label">Full name</label>
-                    <input type="text" id="full_name" name="full_name" minlength="2" maxlength="100" autocomplete="name" required>
+                    <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" minlength="2" maxlength="100" autocomplete="name" required>
+                    <small class="field-error" id="nameError"></small>
                 </div>
                 <div class="form-group">
                     <label for="email" class="field-label">Assigned email</label>
-                    <input type="email" id="email" name="email" maxlength="150" autocomplete="email" required>
+                    <input type="email" id="email" name="email" placeholder="Enter your assigned email" maxlength="254" autocomplete="email" required>
+                    <small class="field-error" id="emailError"></small>
                 </div>
                 <div class="form-group">
                     <label for="password" class="field-label">Create password</label>
-                    <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
-                    <span class="password-hint">Use at least 8 characters.</span>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                        <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false" data-password-target="password">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <small class="field-error" id="passwordError"></small>
                 </div>
                 <div class="form-group">
                     <label for="confirm_password" class="field-label">Confirm password</label>
-                    <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    <small class="worker-field-error" id="workerConfirmError"></small>
+                        <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false" data-password-target="confirm_password">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <small class="field-error" id="confirmError"></small>
                 </div>
                 <button type="submit" class="login-button">Create Worker Account <span class="button-arrow">→</span></button>
                 <div class="auth-switch">Already set up? <a href="{{ url_for('login') }}">Sign in</a></div>
@@ -59,5 +92,119 @@
         </div>
     </main>
 </div>
+
+
+<script>
+const workerSetupForm = document.getElementById("workerSetupForm");
+const nameInput = document.getElementById("full_name");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const confirmInput = document.getElementById("confirm_password");
+
+const workerPasswordPattern =
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,128}$/;
+
+function showWorkerError(input, errorId, message) {
+    const errorElement = document.getElementById(errorId);
+    const passwordWrapper = input.type === "password"
+        ? input.closest(".password-wrapper")
+        : null;
+
+    errorElement.textContent = message;
+    errorElement.classList.toggle("show", Boolean(message));
+
+    if (passwordWrapper) {
+        passwordWrapper.classList.toggle("worker-validation-invalid", Boolean(message));
+    } else {
+        input.classList.toggle("worker-validation-invalid", Boolean(message));
+    }
+
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+
+    return !message;
+}
+
+function validateWorkerName() {
+    const value = nameInput.value.trim();
+    let message = "";
+    if (!value) message = "Full name is required.";
+    else if (value.length < 2) message = "Name must contain at least 2 characters.";
+    else if (value.length > 100) message = "Name cannot exceed 100 characters.";
+    else if (!/^[A-Za-zÀ-ÿ\\s.'-]+$/.test(value)) {
+        message = "Name can contain only letters, spaces, apostrophes, dots and hyphens.";
+    }
+    return showWorkerError(nameInput, "nameError", message);
+}
+
+function validateWorkerEmail() {
+    const value = emailInput.value.trim();
+    let message = "";
+    if (!value) message = "Email is required.";
+    else if (value.length > 254 || !emailInput.checkValidity()) {
+        message = "Please enter a valid email address.";
+    }
+    return showWorkerError(emailInput, "emailError", message);
+}
+
+function validateWorkerPassword() {
+    let message = "";
+    if (!passwordInput.value) message = "Password is required.";
+    else if (!workerPasswordPattern.test(passwordInput.value)) {
+        message = "Password must contain uppercase, lowercase, number and special character. Minimum 8 characters.";
+    }
+    return showWorkerError(passwordInput, "passwordError", message);
+}
+
+function validateWorkerConfirm() {
+    let message = "";
+    if (!confirmInput.value) message = "Please confirm your password.";
+    else if (confirmInput.value !== passwordInput.value) {
+        message = "Passwords do not match.";
+    }
+    return showWorkerError(confirmInput, "confirmError", message);
+}
+
+const workerValidators = [
+    [nameInput, validateWorkerName],
+    [emailInput, validateWorkerEmail],
+    [passwordInput, validateWorkerPassword],
+    [confirmInput, validateWorkerConfirm]
+];
+
+workerValidators.forEach(([input, validate]) => {
+    input.addEventListener("blur", validate);
+    input.addEventListener("input", () => {
+        if (input.getAttribute("aria-invalid") === "true") validate();
+        if (input === passwordInput && confirmInput.value) validateWorkerConfirm();
+    });
+});
+
+document.querySelectorAll(".toggle-password").forEach(button => {
+    button.addEventListener("click", () => {
+        const target = document.getElementById(button.dataset.passwordTarget);
+        const showing = target.type === "password";
+        target.type = showing ? "text" : "password";
+        button.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+        button.setAttribute("aria-pressed", String(showing));
+        button.innerHTML = showing
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 3.1-.5"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
+});
+
+// Validate every field independently on submit so every invalid field
+// turns red and shows its own message on the same submission.
+workerSetupForm.addEventListener("submit", event => {
+    const results = workerValidators.map(([, validate]) => validate());
+    if (results.some(valid => !valid)) {
+        event.preventDefault();
+        const firstInvalid = workerValidators.find(
+            ([input]) => input.getAttribute("aria-invalid") === "true"
+        );
+        if (firstInvalid) firstInvalid[0].focus();
+    }
+});
+</script>
 </body>
 </html>

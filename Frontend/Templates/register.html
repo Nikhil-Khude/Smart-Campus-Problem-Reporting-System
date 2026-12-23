@@ -24,32 +24,39 @@
     box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.08) !important;
 }
 
-/* Round the outer password box to match your other inputs */
+
+/* PASSWORD WRAPPER */
 .password-wrapper {
-  border-radius: 8px !important; /* Adjust to 6px or 10px if needed to match Full Name */
-  overflow: hidden !important;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
-/* Remove square borders and corners from the inner input in ALL states */
-.password-wrapper input,
-.password-wrapper input:focus,
-.password-wrapper input:focus-visible,
-.password-wrapper.input-invalid input {
-  border: none !important;
-  border-radius: 0 !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
+/* KEEP ORIGINAL INPUT BORDER WHEN VALID */
+.password-wrapper input {
+    border-radius: 12px;
 }
 
-/* Keep the rounded red border when validation fails */
+/* REMOVE INNER BORDER ONLY WHEN INVALID */
+.password-wrapper.input-invalid input,
+.password-wrapper.input-invalid input:focus,
+.password-wrapper.input-invalid input:focus-visible {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
+/* RED BORDER WHEN PASSWORD IS INVALID */
 .password-wrapper.input-invalid {
-  border: 1.5px solid #dc2626 !important;
-  border-radius: 8px !important;
-  outline: none !important;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.08) !important;
-  overflow: hidden !important;
+    border: 1.5px solid #dc2626 !important;
+    border-radius: 12px !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.08) !important;
+    overflow: hidden !important;
 }
+
 
         /* ERROR MESSAGE */
         .field-error {
@@ -80,10 +87,13 @@
 
         <div class="brand-content">
 
-            <div class="logo">
-                <div class="logo-icon">SC</div>
-                <span>Smart Campus</span>
-            </div>
+           <div class="logo">
+    <img src="{{ url_for('static', filename='Images/smart-campus-logo.png') }}"
+         alt="Graduation Cap"
+         class="smart-campus-logo">
+
+    <span>Smart Campus</span>
+</div>
 
             <div class="brand-main">
 
@@ -126,6 +136,15 @@
         <div class="auth-form-wrap">
 
             <div class="welcome-text">
+
+            <div class="auth-welcome-cap" aria-hidden="true">
+                <svg viewBox="0 0 64 52" role="img" focusable="false">
+                    <path d="M3 17.5 30.7 5.4a3.2 3.2 0 0 1 2.6 0L61 17.5a2 2 0 0 1 0 3.7L33.3 33.3a3.2 3.2 0 0 1-2.6 0L3 21.2a2 2 0 0 1 0-3.7Z" fill="currentColor"/>
+                    <path d="M12 26.2v10.1c0 4.2 9.1 10.1 20 10.1s20-5.9 20-10.1V26.2L33.3 34a3.2 3.2 0 0 1-2.6 0L12 26.2Z" fill="currentColor"/>
+                    <path d="M58.5 20.5v17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="58.5" cy="40.5" r="3.4" fill="currentColor"/>
+                </svg>
+            </div>
 
                 <p class="welcome-label">GET STARTED</p>
 
@@ -240,11 +259,6 @@
                         </button>
 
                     </div>
-
-                    <span class="password-hint">
-                        Minimum 8 characters, including uppercase,
-                        lowercase, number and special character.
-                    </span>
 
                     <span class="field-error" id="passwordError"></span>
 
@@ -647,6 +661,18 @@ registerForm.addEventListener("submit", function(event) {
     if (!formValid) {
 
         event.preventDefault();
+
+        const firstInvalid = [
+            [nameInput, nameValid],
+            [emailInput, emailValid],
+            [passwordInput, passwordValid],
+            [confirmInput, confirmValid],
+            [termsInput, termsValid]
+        ].find(([, valid]) => !valid);
+
+        if (firstInvalid) {
+            firstInvalid[0].focus();
+        }
 
     }
 
