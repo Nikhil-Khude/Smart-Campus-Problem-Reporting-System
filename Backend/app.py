@@ -1,9 +1,13 @@
-import os
-import re
 import hashlib
 import hmac
+import os
+import re
 import secrets
+import smtplib
+import ssl
 from datetime import date, datetime, timedelta
+from email.message import EmailMessage
+from email.utils import formataddr
 from functools import wraps
 from pathlib import Path
 from uuid import uuid4
@@ -135,6 +139,68 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise ValueError("The uploaded file is not a valid image.") from error
 
+
+
+def send_resolution_email(recipient_email, student_name, report_id, report_title):
+    """Email the student a clear summary when their campus report is resolved."""
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_username = os.getenv("SMTP_USERNAME", "").strip()
+    smtp_password = os.getenv("SMTP_PASSWORD", "")
+    sender_email = os.getenv("SMTP_FROM", "").strip()
+
+    if not all((smtp_host, smtp_username, smtp_password, sender_email)):
+        raise RuntimeError("Configure SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM in .env.")
+    if not recipient_email:
+        raise RuntimeError("The report does not have a student email address.")
+
+    reference = f"SC-{report_id:04d}"
+    resolution_date = datetime.now().strftime("%d %B %Y")
+    message = EmailMessage()
+    message["Subject"] = f"Your Smart Campus report {reference} has been resolved"
+    message["From"] = formataddr(("Smart Campus Administration", sender_email))
+    message["To"] = recipient_email
+    message.set_content(
+        f"Dear {student_name},\n\n"
+        "We are pleased to inform you that your reported problem has been successfully resolved.\n\n"
+        "Report Details:\n\n"
+        f"- Report ID: {reference}\n"
+        f"- Issue: {report_title}\n"
+        "- Status: Resolved\n"
+        f"- Resolution Date: {resolution_date}\n\n"
+        "The campus team has taken the necessary action to resolve your reported issue.\n\n"
+        "Kindly log in to your student portal and verify the resolution.\n\n"
+        "Thank you for your patience and cooperation.\n\n"
+        "Regards,\n"
+        "Smart Campus Administration\n"
+        "Smart Campus Problem Reporting System"
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.ehlo()
+        smtp.login(smtp_username, smtp_password)
+        smtp.send_message(message)
+
+def record_email_notification(report_id, user_id):
+    """Record a successfully sent report email for the notification history."""
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "INSERT INTO EMAIL_NOTIFICATION (report_id, user_id, sent_at) "
+            "VALUES (%s, %s, CURRENT_TIMESTAMP)",
+            (report_id, user_id),
+        )
+        connection.commit()
+    except Exception:
+        if connection:
+            connection.rollback()
+        raise
+    finally:
+        close_db(cursor, connection)
 
 def close_db(cursor=None, connection=None):
     if cursor:
@@ -489,6 +555,7 @@ def report_detail(report_id):
         return render_template(
             "report_detail.html", report=report, workers=workers, role=session["role"],
             history=history, page="reports", page_title=f"Report #{report_id}",
+            min_due_date=date.today().isoformat(),
         )
     except Exception:
         app.logger.exception("Could not load report details")
@@ -799,10 +866,10 @@ def assign_report(report_id):
             due_at = datetime.strptime(due_value, "%Y-%m-%d").date()
             if due_at < date.today():
                 flash("Due date cannot be in the past.", "error")
-                return redirect(url_for("dashboard"))
+                return redirect(url_for("report_detail", report_id=report_id))
         except ValueError:
             flash("Choose a valid due date.", "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("report_detail", report_id=report_id))
 
     connection = cursor = None
     try:
@@ -859,12 +926,18 @@ def update_assignment_status(assignment_id):
     connection = cursor = None
     report_id = None
     saved_photo_path = None
+    completion_email = None
+    update_saved = False
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT assignment.report_id, assignment.assignment_status, report.status AS report_status "
-            "FROM WORKER_ASSIGNMENT assignment JOIN PROBLEM_REPORT report ON report.report_id = assignment.report_id "
+            "SELECT assignment.report_id, assignment.assignment_status, report.status AS report_status, "
+            "report.title AS report_title, report.user_id AS student_id, "
+            "student.full_name AS student_name, student.institutional_email AS student_email "
+            "FROM WORKER_ASSIGNMENT assignment "
+            "JOIN PROBLEM_REPORT report ON report.report_id = assignment.report_id "
+            "JOIN `USER` student ON student.user_id = report.user_id "
             "WHERE assignment.assignment_id = %s AND assignment.worker_id = %s",
             (assignment_id, session["user_id"]),
         )
@@ -909,7 +982,15 @@ def update_assignment_status(assignment_id):
             "Worker marked task " + next_status.lower().replace("_", " "),
         )
         connection.commit()
-        flash("Task status updated.", "success")
+        update_saved = True
+        if next_status == "COMPLETED":
+            completion_email = {
+                "recipient_email": assignment["student_email"],
+                "student_name": assignment["student_name"],
+                "report_id": report_id,
+                "report_title": assignment["report_title"],
+                "student_id": assignment["student_id"],
+            }
     except Exception:
         if connection:
             connection.rollback()
@@ -922,6 +1003,27 @@ def update_assignment_status(assignment_id):
         flash("Could not update this task.", "error")
     finally:
         close_db(cursor, connection)
+
+    if update_saved and next_status == "COMPLETED" and completion_email:
+        try:
+            send_resolution_email(
+                completion_email["recipient_email"],
+                completion_email["student_name"],
+                completion_email["report_id"],
+                completion_email["report_title"],
+            )
+        except Exception:
+            app.logger.exception("Student resolution email could not be sent")
+            flash("Task resolved, but the student email could not be sent. Check the SMTP settings.", "error")
+        else:
+            try:
+                record_email_notification(report_id, completion_email["student_id"])
+            except Exception:
+                app.logger.exception("Student email sent, but its notification record could not be saved")
+            flash("Task resolved and the student was notified by email.", "success")
+    elif update_saved:
+        flash("Task status updated.", "success")
+
     return redirect(url_for("report_detail", report_id=report_id)) if report_id else redirect(url_for("dashboard"))
 
 
