@@ -492,6 +492,46 @@ def forgot_password():
 
 
 
+def find_valid_password_reset(cursor, token, lock=False):
+    """Return an active reset row for a token without exposing its stored digest."""
+    if not token or len(token) > 128:
+        return None
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    query = (
+        "SELECT reset_id, user_id FROM PASSWORD_RESET_TOKEN "
+        "WHERE token_hash = %s AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP"
+    )
+    if lock:
+        query += " FOR UPDATE"
+    cursor.execute(query, (token_hash,))
+    return cursor.fetchone()
+
+
+@app.route("/reset-password/<token>", methods=["GET"])
+def reset_password(token):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        reset = find_valid_password_reset(cursor, token)
+        if not reset:
+            return render_template(
+                "reset_password.html",
+                token_valid=False,
+                error="This reset link is invalid or expired. Request a new one.",
+            ), 410
+        return render_template("reset_password.html", token=token, token_valid=True)
+    except Exception:
+        app.logger.exception("Could not check password reset link")
+        return render_template(
+            "reset_password.html",
+            token_valid=False,
+            error="Password reset is temporarily unavailable. Please try again later.",
+        ), 500
+    finally:
+        close_db(cursor, connection)
+
+
 def fetch_reports(role, user_id, search="", status=""):
     """Return reports visible to the signed-in role, with optional safe filters."""
     connection = cursor = None
