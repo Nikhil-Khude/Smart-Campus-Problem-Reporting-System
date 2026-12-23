@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -818,10 +818,93 @@ def profile():
         close_db(cursor, connection)
 
 
+def notification_watermark():
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT COALESCE((SELECT MAX(history_id) FROM REPORT_STATUS_HISTORY), 0) AS history_id, "
+            "COALESCE((SELECT MAX(assignment_id) FROM WORKER_ASSIGNMENT), 0) AS assignment_id"
+        )
+        return cursor.fetchone()
+    finally:
+        close_db(cursor, connection)
+
+
+def mark_notifications_seen(user_id, watermark):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "INSERT INTO NOTIFICATION_READ_STATE (user_id, last_history_id, last_assignment_id) "
+            "VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE "
+            "last_history_id = GREATEST(last_history_id, VALUES(last_history_id)), "
+            "last_assignment_id = GREATEST(last_assignment_id, VALUES(last_assignment_id))",
+            (user_id, watermark["history_id"], watermark["assignment_id"]),
+        )
+        connection.commit()
+    except Exception:
+        if connection:
+            connection.rollback()
+        raise
+    finally:
+        close_db(cursor, connection)
+
+
+def has_unread_notifications(role, user_id):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT last_history_id, last_assignment_id FROM NOTIFICATION_READ_STATE WHERE user_id = %s",
+            (user_id,),
+        )
+        seen = cursor.fetchone()
+        scope, scope_params = "1 = 1", ()
+        if role == "STUDENT":
+            scope, scope_params = "r.user_id = %s", (user_id,)
+        elif role == "WORKER":
+            scope, scope_params = "a.worker_id = %s", (user_id,)
+        cursor.execute(
+            """SELECT EXISTS(
+                   SELECT 1 FROM PROBLEM_REPORT r
+                   LEFT JOIN WORKER_ASSIGNMENT a ON a.assignment_id = (
+                       SELECT MAX(a2.assignment_id) FROM WORKER_ASSIGNMENT a2 WHERE a2.report_id = r.report_id
+                   )
+                   WHERE """ + scope + """
+                   AND (%s OR EXISTS(
+                       SELECT 1 FROM REPORT_STATUS_HISTORY h
+                       WHERE h.report_id = r.report_id AND h.history_id > %s
+                   ) OR COALESCE(a.assignment_id, 0) > %s)
+               ) AS unread""",
+            (*scope_params, seen is None, (seen or {}).get("last_history_id", 0),
+             (seen or {}).get("last_assignment_id", 0)),
+        )
+        return bool(cursor.fetchone()["unread"])
+    finally:
+        close_db(cursor, connection)
+
+
+@app.route("/notifications/unread")
+@roles_required("STUDENT", "ADMIN", "WORKER")
+def notification_unread():
+    try:
+        response = jsonify(unread=has_unread_notifications(session["role"], session["user_id"]))
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    except Exception:
+        app.logger.exception("Could not check unread notifications")
+        return jsonify(unread=False), 503
+
+
 @app.route("/notifications")
 @roles_required("STUDENT", "ADMIN", "WORKER")
 def notifications():
     try:
+        watermark = notification_watermark()
         reports = fetch_reports(session["role"], session["user_id"])
         items = []
         for report in reports:
@@ -832,6 +915,11 @@ def notifications():
             else:
                 label = "A report status was updated"
             items.append({"label": label, "report": report, "time": report.get("updated_at") or report.get("created_at")})
+        try:
+            mark_notifications_seen(session["user_id"], watermark)
+        except Exception:
+            app.logger.exception("Could not mark notifications as seen")
+            flash("Could not mark notifications as read.", "error")
         return render_template("notifications.html", items=items, role=session["role"], page="notifications", page_title="Notifications")
     except Exception:
         app.logger.exception("Could not load notifications")
