@@ -1704,6 +1704,7 @@ body.app-body {
     width: 100%;
     max-width: none;
 }
+.app-main:has(.report-form-layout) { background: #eeeaf5; }
 .report-form-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1711,60 +1712,55 @@ body.app-body {
     width: 100%;
 }
 .report-form-layout > .form-guidance {
-    order: 0;
-    padding: 0;
-    background: #f0ecff;
+    padding: 17px 18px;
+    background: #e6def6;
     color: #40366d;
     box-shadow: none;
-    border: 1px solid #ddd5fa;
+    border: 1px solid #d1c3ec;
 }
-.report-form-layout .form-guidance summary {
+.report-form-layout .guidance-heading {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 18px;
-    cursor: pointer;
-    list-style: none;
-}
-.report-form-layout .form-guidance summary::-webkit-details-marker { display: none; }
-.report-form-layout .form-guidance summary::after {
-    content: "⌄";
-    margin-left: auto;
-    color: #6756d8;
-    font-size: 22px;
-    line-height: 1;
-}
-.report-form-layout .form-guidance[open] summary::after { transform: rotate(180deg); }
-.report-form-layout .form-guidance summary:focus-visible {
-    outline: 2px solid #6756d8;
-    outline-offset: -3px;
-    border-radius: 12px;
+    margin-bottom: 14px;
 }
 .report-form-layout .guidance-icon {
     flex: none;
     margin: 0;
-    color: #6756d8;
-    background: #e0d9ff;
+    color: #5544c3;
+    background: #d6c9f0;
 }
-.report-form-layout .form-guidance summary strong,
-.report-form-layout .form-guidance summary small { display: block; }
-.report-form-layout .form-guidance summary strong { color: #40366d; font-size: 15px; }
-.report-form-layout .form-guidance summary small { margin-top: 2px; color: #675b8b; font-size: 11px; }
-.report-form-layout .guidance-content { padding: 0 18px 16px; }
+.report-form-layout .guidance-heading h2 {
+    margin: 0;
+    color: #352654;
+    font-size: 16px;
+}
+.report-form-layout .guidance-heading small {
+    display: block;
+    margin-top: 2px;
+    color: #625477;
+    font-size: 11px;
+}
 .report-form-layout .guidance-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
     gap: 12px;
     margin: 0 0 12px;
 }
-.report-form-layout .guidance-list li { padding: 10px 0; border-color: #d9d0f4; }
-.report-form-layout .guidance-list li > span { color: #6756d8; }
-.report-form-layout .guidance-list strong { color: #40366d; font-size: 12px; }
-.report-form-layout .guidance-list p { color: #675b8b; font-size: 11px; }
-.report-form-layout .emergency-note { border-color: #e3d2a9; background: #fff7e5; }
+.report-form-layout .guidance-list li { padding: 10px 0; border-color: #cbbce3; }
+.report-form-layout .guidance-list li > span { color: #6049b2; }
+.report-form-layout .guidance-list strong { color: #40315f; font-size: 12px; }
+.report-form-layout .guidance-list p { color: #5f5275; font-size: 11px; }
+.report-form-layout .emergency-note { border-color: #decda9; background: #faf0dc; }
 .report-form-layout .emergency-note p,
 .report-form-layout .emergency-note strong { color: #6f5119; }
-.report-form-layout .report-form-panel { width: 100%; }
+.report-form-layout .report-form-panel {
+    width: 100%;
+    background: #f3eff8;
+    border-color: #d9d1e6;
+}
+.report-form-layout .form-panel-heading { border-color: #dcd3e8; }
+.report-form-layout .form-estimate { background: #e5deef; color: #5d526f; }
 .report-form-layout .figma-report-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1775,4 +1771,14 @@ body.app-body {
 .report-form-layout .figma-report-form input,
 .report-form-layout .figma-report-form select,
 .report-form-layout .figma-report-form textarea { box-sizing: border-box; }
+.report-form-layout .figma-report-form input:not([type="checkbox"]),
+.report-form-layout .figma-report-form select,
+.report-form-layout .figma-report-form textarea {
+    background: #f8f5fc;
+    border-color: #d3c9e2;
+}
+.report-form-layout .figma-report-form input:focus,
+.report-form-layout .figma-report-form select:focus,
+.report-form-layout .figma-report-form textarea:focus { border-color: #887ce0; }
+.report-form-layout .figma-report-form .form-actions { border-color: #dcd3e8; }
 .report-form-layout .draft-message:empty { display: none; }
