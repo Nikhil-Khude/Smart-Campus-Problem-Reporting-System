@@ -26,6 +26,7 @@ LOGIN_FAILURE_LIMIT = 5
 LOGIN_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK_TIME = timedelta(minutes=15)
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
+PASSWORD_POLICY = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$")
 
 app = Flask(
     __name__,
@@ -544,12 +545,15 @@ def reset_password(token):
 
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        if len(password) < 8 or len(password) > 128:
+        if not PASSWORD_POLICY.fullmatch(password):
             return render_template(
                 "reset_password.html",
                 token=token,
                 token_valid=True,
-                error="Password must be between 8 and 128 characters.",
+                error=(
+                    "Password must be 8–128 characters with uppercase and lowercase letters, "
+                    "a number and a special character. Spaces are not allowed."
+                ),
             ), 400
         if password != confirm_password:
             return render_template(
