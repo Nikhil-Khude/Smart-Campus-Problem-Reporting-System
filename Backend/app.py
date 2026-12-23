@@ -174,7 +174,7 @@ def send_smtp_message(message):
         smtp.send_message(message)
 
 
-def send_resolution_email(recipient_email, student_name, report_id, report_title):
+def send_resolution_email(recipient_email, student_name, report_id, report_title, completion_photo_path):
     """Email the student a clear summary when their campus report is resolved."""
     if not recipient_email:
         raise RuntimeError("The report does not have a student email address.")
@@ -193,14 +193,24 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         f"- Issue: {report_title}\n"
         "- Status: Resolved\n"
         f"- Resolution Date: {resolution_date}\n\n"
-        "The campus team has taken the necessary action to resolve your reported issue.\n\n"
+        "The campus team has taken the necessary action to resolve your reported issue. "
+        "The completion photo is attached.\n\n"
         "Kindly log in to your student portal and verify the resolution.\n\n"
         "Thank you for your patience and cooperation.\n\n"
         "Regards,\n"
         "Smart Campus Administration\n"
         "Smart Campus Problem Reporting System"
     )
+    photo_path = Path(completion_photo_path)
+    image_type = {".jpg": "jpeg", ".png": "png", ".webp": "webp"}[photo_path.suffix.lower()]
+    message.add_attachment(
+        photo_path.read_bytes(),
+        maintype="image",
+        subtype=image_type,
+        filename=f"{reference}-completion{photo_path.suffix.lower()}",
+    )
     send_smtp_message(message)
+
 
 def create_password_reset_token():
     """Return a one-time token and its SHA-256 digest for database storage."""
@@ -1311,7 +1321,11 @@ def update_assignment_status(assignment_id):
 
         completion_photo = request.files.get("completion_photo")
         completion_image_path = None
-        if next_status == "COMPLETED" and completion_photo and completion_photo.filename:
+        if next_status == "COMPLETED" and not (completion_photo and completion_photo.filename):
+            flash("Add a completion photo before marking the task resolved.", "error")
+            return redirect(url_for("report_detail", report_id=report_id))
+
+        if next_status == "COMPLETED":
             try:
                 completion_image_path = save_uploaded_image(completion_photo)
             except ValueError as error:
@@ -1364,6 +1378,7 @@ def update_assignment_status(assignment_id):
                 completion_email["student_name"],
                 completion_email["report_id"],
                 completion_email["report_title"],
+                saved_photo_path,
             )
         except Exception:
             app.logger.exception("Student resolution email could not be sent")

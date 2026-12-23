@@ -88,8 +88,8 @@
             {% elif report.assignment_status == 'IN_PROGRESS' %}
             <form class="worker-completion-form" method="post" enctype="multipart/form-data" action="{{ url_for('update_assignment_status', assignment_id=report.assignment_id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="completion-photo">Completion photo <span>(optional)</span>
-                    <input id="completion-photo" type="file" name="completion_photo" accept="image/png,image/jpeg,image/webp">
+                <label for="completion-photo">Completion photo <span>(required)</span>
+                    <input id="completion-photo" type="file" name="completion_photo" accept="image/png,image/jpeg,image/webp" required>
                     <small>PNG, JPG or WEBP, up to 10 MB.</small>
                 </label>
                 <button class="button button-primary" name="status" value="COMPLETED">Mark resolved <span aria-hidden="true">→</span></button>
