@@ -648,8 +648,11 @@ def fetch_reports(role, user_id, search="", status=""):
         cursor.execute(
             """SELECT r.report_id, r.title, r.description, r.severity, r.status, r.location,
                       r.created_at, r.updated_at, c.category_name, reporter.full_name AS reporter_name,
-                      worker.full_name AS worker_name, assignment.assignment_id,
-                      assignment.due_at, assignment.assignment_status, assignment.completion_image_path,
+                      worker.full_name AS worker_name,
+                      (SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ')
+                       FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = assignment.worker_id) AS worker_service_skills,
+                      assignment.assignment_id, assignment.due_at, assignment.assignment_status,
+                      assignment.completion_image_path,
                       EXISTS(SELECT 1 FROM ESCALATION_RECORD er WHERE er.report_id = r.report_id AND er.status = 'OPEN') AS is_escalated,
                       (SELECT ri.image_path FROM REPORT_IMAGE ri WHERE ri.report_id = r.report_id
                        ORDER BY ri.image_id LIMIT 1) AS image_path
@@ -795,8 +798,16 @@ def profile():
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT full_name, institutional_email, role, created_at FROM `USER` WHERE user_id = %s", (session["user_id"],))
+        cursor.execute(
+            """SELECT account.full_name, account.institutional_email, account.role, account.created_at,
+                      (SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ')
+                       FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = account.user_id) AS service_skills
+               FROM `USER` AS account WHERE account.user_id = %s""",
+            (session["user_id"],),
+        )
         account = cursor.fetchone()
+        if account:
+            account["service_skills"] = account["service_skills"].split(", ") if account["service_skills"] else []
         return render_template("profile.html", account=account, role=session["role"], page="profile", page_title="My profile")
     except Exception:
         app.logger.exception("Could not load profile")
