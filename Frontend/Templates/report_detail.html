@@ -57,7 +57,7 @@
                         <select id="assigned-worker" name="worker_id" required>
                             <option value="">Select a worker</option>
                             {% for worker in workers %}
-                            <option value="{{ worker.user_id }}" {% if report.worker_name == worker.full_name %}selected{% endif %}>{{ worker.full_name }}</option>
+                            <option value="{{ worker.user_id }}" {% if report.worker_name == worker.full_name %}selected{% endif %}>{{ worker.full_name }} — {{ worker.service_skills|join(', ') if worker.service_skills else 'Service skills not set' }}</option>
                             {% endfor %}
                         </select>
                     </label>
