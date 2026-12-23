@@ -86,17 +86,17 @@
 
             </div>
 
-            <!-- Building -->
+            <!-- Campus location -->
             <label>
-                Building <span class="required">*</span>
+                Location <span class="required">*</span>
 
                 <select name="building" required>
-                    <option value="">Select a building</option>
-                    <option>Arts Building</option>
-                    <option>Main Library</option>
-                    <option>Science Centre</option>
-                    <option>Student Union</option>
-                    <option>West Hall</option>
+                    <option value="">Select a Location</option>
+                    <option>MES Senior College</option>
+                    <option>MES IMCC Postgraduate Building</option>
+                    <option>MES Auditorium</option>
+                    <option>Library</option>
+                    <option>IMCC Campus Common Areas</option>
                 </select>
 
                 <small class="field-error" id="buildingError"></small>
@@ -362,7 +362,7 @@
 
         if (input.value.trim() === '') {
 
-            showError(input, error, 'Please select a building.');
+            showError(input, error, 'Please select a location.');
 
             return false;
         }
