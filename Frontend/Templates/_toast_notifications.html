@@ -1,0 +1,152 @@
+<style>
+    .has-app-toasts [data-app-toast] { display: none; }
+    .app-toast-region {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 10000;
+        display: grid;
+        gap: 10px;
+        width: min(370px, calc(100vw - 32px));
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+        pointer-events: none;
+    }
+    .app-toast {
+        position: relative;
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) 24px;
+        gap: 11px;
+        align-items: start;
+        padding: 15px 14px 17px;
+        overflow: hidden;
+        border: 1px solid #e9d8de;
+        border-radius: 15px;
+        background: #fff;
+        color: #493647;
+        box-shadow: 0 9px 28px rgba(49, 32, 70, .17);
+        font-family: "DM Sans", "Segoe UI", sans-serif;
+        pointer-events: auto;
+        animation: app-toast-in .2s ease-out;
+    }
+    .app-toast-symbol {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #fde9ec;
+        color: #b5364b;
+        font-size: 21px;
+        font-weight: 700;
+    }
+    .app-toast-title { display: block; color: #77273a; font-size: 16px; font-weight: 700; }
+    .app-toast-message { margin: 3px 0 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+    .app-toast-close {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: #76636d;
+        font-size: 22px;
+        line-height: 24px;
+        cursor: pointer;
+    }
+    .app-toast-close:focus-visible { outline: 2px solid #6756d8; outline-offset: 2px; }
+    .app-toast-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: #c34d64;
+        transform-origin: left;
+        animation: app-toast-countdown 5s linear forwards;
+    }
+    .app-toast.is-info { border-color: #d9d3f4; }
+    .app-toast.is-info .app-toast-symbol { background: #eeeafd; color: #6756d8; }
+    .app-toast.is-info .app-toast-title { color: #4e3cb1; }
+    .app-toast.is-info .app-toast-progress { background: #6756d8; }
+    .app-toast.is-success { border-color: #cde9d8; }
+    .app-toast.is-success .app-toast-symbol { background: #e4f5eb; color: #23764a; }
+    .app-toast.is-success .app-toast-title { color: #235b3c; }
+    .app-toast.is-success .app-toast-progress { background: #399665; }
+    .app-toast.is-warning { border-color: #f0dfbb; }
+    .app-toast.is-warning .app-toast-symbol { background: #fff1d8; color: #926012; }
+    .app-toast.is-warning .app-toast-title { color: #805311; }
+    .app-toast.is-warning .app-toast-progress { background: #b77a20; }
+    @keyframes app-toast-in {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes app-toast-countdown { to { transform: scaleX(0); } }
+    @media (prefers-reduced-motion: reduce) {
+        .app-toast { animation: none; }
+    }
+    @media (max-width: 480px) {
+        .app-toast-region { top: 16px; right: 16px; }
+    }
+</style>
+<script>
+document.documentElement.classList.add("has-app-toasts");
+
+window.showAppToast = function(message, category = "info", title) {
+    if (!message) return;
+    const kind = ["success", "error", "warning"].includes(category)
+        ? category : category === "danger" ? "error" : "info";
+    let region = document.querySelector(".app-toast-region");
+    if (!region) {
+        region = document.createElement("div");
+        region.className = "app-toast-region";
+        document.body.appendChild(region);
+    }
+
+    const toast = document.createElement("div");
+    toast.className = "app-toast is-" + kind;
+    toast.setAttribute("role", kind === "error" ? "alert" : "status");
+
+    const symbol = document.createElement("span");
+    symbol.className = "app-toast-symbol";
+    symbol.setAttribute("aria-hidden", "true");
+    symbol.textContent = { success: "✓", error: "!", warning: "!", info: "i" }[kind];
+
+    const copy = document.createElement("div");
+    const heading = document.createElement("strong");
+    heading.className = "app-toast-title";
+    heading.textContent = title || {
+        success: "Success",
+        error: "Something went wrong",
+        warning: "Please check",
+        info: "Notice"
+    }[kind];
+    const body = document.createElement("p");
+    body.className = "app-toast-message";
+    body.textContent = message;
+    copy.append(heading, body);
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "app-toast-close";
+    close.setAttribute("aria-label", "Close notification");
+    close.textContent = "×";
+
+    const progress = document.createElement("span");
+    progress.className = "app-toast-progress";
+    progress.setAttribute("aria-hidden", "true");
+    toast.append(symbol, copy, close, progress);
+    region.appendChild(toast);
+
+    const timer = window.setTimeout(() => toast.remove(), 5000);
+    close.addEventListener("click", () => {
+        window.clearTimeout(timer);
+        toast.remove();
+    });
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-app-toast]").forEach(source => {
+        const message = source.textContent.trim().replace(/\s+/g, " ");
+        window.showAppToast(message, source.dataset.appToast, source.dataset.toastTitle);
+        source.remove();
+    });
+});
+</script>

@@ -1,0 +1,197 @@
+/* Theme toggle */
+.theme-toggle .theme-icon-sun { display: none; }
+html[data-theme="dark"] .theme-toggle .theme-icon-moon { display: none; }
+html[data-theme="dark"] .theme-toggle .theme-icon-sun { display: block; }
+.theme-toggle:focus-visible { outline: 2px solid #6756d8; outline-offset: 3px; }
+
+/* Signed in workspace */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --dark-canvas: #171929;
+    --dark-surface: #23263b;
+    --dark-input: #1c1f32;
+    --dark-border: #373b55;
+    --dark-text: #e7e7f4;
+    --dark-muted: #adb1c9;
+    --dark-accent: #b8adff;
+}
+html[data-theme="dark"] body.app-body,
+html[data-theme="dark"] .app-main {
+    color: var(--dark-text);
+    background: var(--dark-canvas);
+}
+html[data-theme="dark"] .app-sidebar { background: #191c30; }
+html[data-theme="dark"] .app-topbar {
+    background: #202338;
+    border-color: var(--dark-border);
+}
+html[data-theme="dark"] :is(.panel, .stat-card, .worker-dialog, .report-form-layout .report-form-panel) {
+    background: var(--dark-surface);
+    border-color: var(--dark-border);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .12);
+}
+html[data-theme="dark"] :is(.icon-button, .button-light, .search-field, .worker-search-field,
+    .worker-dialog-close, .filter-select select, .detail-assign-form select, .detail-assign-form input,
+    .worker-invite-form input, .worker-completion-form input[type="file"],
+    .report-form-layout .figma-report-form input:not([type="checkbox"]),
+    .report-form-layout .figma-report-form select, .report-form-layout .figma-report-form textarea) {
+    background: var(--dark-input);
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+}
+html[data-theme="dark"] :is(.icon-button:hover, .button-light:hover, .worker-dialog-close:hover) {
+    background: #30314d;
+    border-color: #6d61a5;
+    color: var(--dark-accent);
+}
+html[data-theme="dark"] :is(.search-field input, .worker-search-field input) {
+    color: var(--dark-text);
+    background: transparent;
+}
+html[data-theme="dark"] :is(input, textarea)::placeholder { color: #9297b0; }
+html[data-theme="dark"] :is(.page-heading h1, .detail-title-row h1, .panel-heading h2,
+    .stat-value, .table-report-title, .activity-copy strong, .panel-empty h3,
+    .profile-hero h2, .profile-fields strong, .notification-copy strong,
+    .worker-invite-panel h2, .pending-workers-panel h2, .pending-worker-details strong,
+    .assignment-heading h3, .worker-dialog-heading h2, .detail-facts strong,
+    .status-timeline strong, .form-panel-heading h2, .topbar-crumb strong, .topbar-user,
+    .worker-name-cell, .worker-chip, .figma-report-form label, .detail-assign-form label,
+    .worker-invite-form label, .worker-completion-form label) {
+    color: var(--dark-text);
+}
+html[data-theme="dark"] :is(.page-intro, .topbar-crumb, .stat-top, .stat-note,
+    .report-table td, .report-table th, .report-table small, .activity-copy small,
+    .activity-empty, .activity-foot, .panel-empty p, .table-footer, .roster-note,
+    .detail-description, .detail-facts span, .status-timeline small, .profile-hero p:last-child,
+    .profile-fields span, .notification-copy span, .notification-item time, .worker-panel-copy,
+    .worker-search-empty, .pending-worker-details small, .pending-worker-empty p, .assignment-copy,
+    .form-panel-heading p, .figma-report-form small, .worker-completion-form small,
+    .worker-completion-form label > span) {
+    color: var(--dark-muted);
+}
+html[data-theme="dark"] :is(.eyebrow, .text-link, .back-link, .clear-filters, .assignment-empty a) {
+    color: var(--dark-accent);
+}
+html[data-theme="dark"] :is(.report-table th, .report-table td, .activity-foot, .worker-chip,
+    .detail-facts, .detail-assign-form, .profile-hero, .notification-item,
+    .pending-worker-list li, .pending-worker-empty, .assignment-block,
+    .form-panel-heading, .figma-report-form .form-actions) {
+    border-color: var(--dark-border);
+}
+html[data-theme="dark"] :is(.stat-mark, .activity-icon, .notification-mark, .pending-worker-mark,
+    .worker-chip span, .worker-name-cell span, .form-step, .profile-avatar, .topbar-avatar) {
+    background: #353053;
+    color: var(--dark-accent);
+}
+html[data-theme="dark"] :is(.stat-blue .stat-mark, .status-assigned, .status-in-progress) {
+    background: #22364c;
+    color: #a2d0ff;
+}
+html[data-theme="dark"] :is(.stat-green .stat-mark, .activity-icon.activity-resolved,
+    .status-resolved, .priority-low, .worker-access-pill) {
+    background: #203c36;
+    color: #91dfb8;
+}
+html[data-theme="dark"] :is(.stat-gold .stat-mark, .status-submitted, .priority-medium, .pending-worker-status) {
+    background: #403525;
+    color: #f4cf8a;
+}
+html[data-theme="dark"] :is(.stat-red .stat-mark, .status-rejected, .priority-critical) {
+    background: #452a37;
+    color: #ffabb5;
+}
+html[data-theme="dark"] .priority-high { background: #442f2a; color: #ffb69a; }
+html[data-theme="dark"] .status-under-review { background: #353053; color: var(--dark-accent); }
+html[data-theme="dark"] :is(.assignment-empty, .report-form-layout > .form-guidance) {
+    background: #2e2947;
+    border-color: #494061;
+}
+html[data-theme="dark"] :is(.report-form-layout .guidance-heading h2, .report-form-layout .guidance-list strong,
+    .assignment-empty p) { color: var(--dark-text); }
+html[data-theme="dark"] :is(.report-form-layout .guidance-heading small, .report-form-layout .guidance-list p) {
+    color: var(--dark-muted);
+}
+html[data-theme="dark"] :is(.report-form-layout .guidance-icon, .report-form-layout .form-estimate) {
+    background: #3b3158;
+    color: var(--dark-accent);
+}
+html[data-theme="dark"] .report-form-layout .guidance-list li { border-color: #494061; }
+html[data-theme="dark"] .report-form-layout .guidance-list li > span { color: var(--dark-accent); }
+html[data-theme="dark"] :is(.urgent-check, .report-form-layout .emergency-note) {
+    background: #382f25;
+    border-color: #5c4b30;
+}
+html[data-theme="dark"] :is(.urgent-check strong, .urgent-check small, .report-form-layout .emergency-note p,
+    .report-form-layout .emergency-note strong) { color: #f1d3a0; }
+html[data-theme="dark"] .figma-report-form input[type="file"]::file-selector-button,
+html[data-theme="dark"] .worker-completion-form input[type="file"]::file-selector-button {
+    background: #3b3158;
+    color: var(--dark-accent);
+}
+html[data-theme="dark"] .timeline-dot {
+    border-color: var(--dark-border);
+}
+html[data-theme="dark"] .timeline-dot { background: var(--dark-input); }
+html[data-theme="dark"] .status-timeline li:not(:last-child)::before { background: var(--dark-border); }
+html[data-theme="dark"] .timeline-done .timeline-dot { background: #268464; }
+html[data-theme="dark"] .timeline-current .timeline-dot { background: #6756d8; border-color: #514580; }
+html[data-theme="dark"] .timeline-rejected .timeline-dot { background: #bb4b55; }
+html[data-theme="dark"] :is(.notification-button svg, .nav-icon svg) { stroke: var(--dark-accent); }
+html[data-theme="dark"] .app-toast {
+    background: #292b40;
+    border-color: #48485f;
+    color: var(--dark-text);
+}
+html[data-theme="dark"] .app-toast-title { color: #ffb2bd; }
+html[data-theme="dark"] .app-toast.is-success .app-toast-title { color: #9ce1b9; }
+html[data-theme="dark"] .app-toast.is-info .app-toast-title { color: var(--dark-accent); }
+html[data-theme="dark"] .app-toast.is-warning .app-toast-title { color: #f4cf8a; }
+html[data-theme="dark"] .app-toast-close { color: var(--dark-muted); }
+html[data-theme="dark"] .theme-toggle:focus-visible { outline-color: var(--dark-accent); }
+
+
+/* Sidebar colors */
+.app-sidebar {
+    background: linear-gradient(160deg, #233956 0%, #1b293e 100%);
+    border-right: 1px solid #354e70;
+}
+.app-sidebar .sidebar-profile {
+    background: rgba(170, 203, 250, .08);
+    border-color: rgba(170, 203, 250, .17);
+}
+.app-sidebar .sidebar-label { color: #a9bfdc; }
+.app-sidebar .nav-link { color: #d2dff1; }
+.app-sidebar .nav-icon { color: #adc5e6; }
+.app-sidebar .nav-link:hover { background: #2c4260; color: #fff; }
+.app-sidebar .nav-link.is-active {
+    background: #354e70;
+    color: #fff;
+    box-shadow: inset 3px 0 #aacbfa;
+}
+.app-sidebar .nav-link.is-active .nav-icon { color: #c6ddff; }
+html[data-theme="dark"] .app-sidebar {
+    background: linear-gradient(160deg, #21344e 0%, #182539 100%);
+    border-right-color: #354963;
+}
+html[data-theme="dark"] .app-sidebar .nav-link.is-active { background: #354e70; }
+
+
+/* Unread notification indicator */
+.notification-bell {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    line-height: 0;
+}
+.notification-unread-dot {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #dc425e;
+}
+.notification-unread-dot[hidden] { display: none; }
+.sidebar-bottom .notification-unread-dot { border-color: #233956; }

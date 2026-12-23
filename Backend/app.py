@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -174,7 +174,7 @@ def send_smtp_message(message):
         smtp.send_message(message)
 
 
-def send_resolution_email(recipient_email, student_name, report_id, report_title):
+def send_resolution_email(recipient_email, student_name, report_id, report_title, completion_photo_path):
     """Email the student a clear summary when their campus report is resolved."""
     if not recipient_email:
         raise RuntimeError("The report does not have a student email address.")
@@ -193,12 +193,21 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         f"- Issue: {report_title}\n"
         "- Status: Resolved\n"
         f"- Resolution Date: {resolution_date}\n\n"
-        "The campus team has taken the necessary action to resolve your reported issue.\n\n"
+        "The campus team has taken the necessary action to resolve your reported issue. "
+        "The completion photo is attached.\n\n"
         "Kindly log in to your student portal and verify the resolution.\n\n"
         "Thank you for your patience and cooperation.\n\n"
         "Regards,\n"
         "Smart Campus Administration\n"
         "Smart Campus Problem Reporting System"
+    )
+    photo_path = Path(completion_photo_path)
+    image_type = {".jpg": "jpeg", ".png": "png", ".webp": "webp"}[photo_path.suffix.lower()]
+    message.add_attachment(
+        photo_path.read_bytes(),
+        maintype="image",
+        subtype=image_type,
+        filename=f"{reference}-completion{photo_path.suffix.lower()}",
     )
     send_smtp_message(message)
 
@@ -478,6 +487,7 @@ def login():
             email=email,
             role=user["role"],
         )
+        flash("Login successful. Welcome to Smart Campus!", "success")
         return redirect(url_for("dashboard"))
     except Exception:
         app.logger.exception("Login failed")
@@ -844,10 +854,93 @@ def profile():
         close_db(cursor, connection)
 
 
+def notification_watermark():
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT COALESCE((SELECT MAX(history_id) FROM REPORT_STATUS_HISTORY), 0) AS history_id, "
+            "COALESCE((SELECT MAX(assignment_id) FROM WORKER_ASSIGNMENT), 0) AS assignment_id"
+        )
+        return cursor.fetchone()
+    finally:
+        close_db(cursor, connection)
+
+
+def mark_notifications_seen(user_id, watermark):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "INSERT INTO NOTIFICATION_READ_STATE (user_id, last_history_id, last_assignment_id) "
+            "VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE "
+            "last_history_id = GREATEST(last_history_id, VALUES(last_history_id)), "
+            "last_assignment_id = GREATEST(last_assignment_id, VALUES(last_assignment_id))",
+            (user_id, watermark["history_id"], watermark["assignment_id"]),
+        )
+        connection.commit()
+    except Exception:
+        if connection:
+            connection.rollback()
+        raise
+    finally:
+        close_db(cursor, connection)
+
+
+def has_unread_notifications(role, user_id):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT last_history_id, last_assignment_id FROM NOTIFICATION_READ_STATE WHERE user_id = %s",
+            (user_id,),
+        )
+        seen = cursor.fetchone()
+        scope, scope_params = "1 = 1", ()
+        if role == "STUDENT":
+            scope, scope_params = "r.user_id = %s", (user_id,)
+        elif role == "WORKER":
+            scope, scope_params = "a.worker_id = %s", (user_id,)
+        cursor.execute(
+            """SELECT EXISTS(
+                   SELECT 1 FROM PROBLEM_REPORT r
+                   LEFT JOIN WORKER_ASSIGNMENT a ON a.assignment_id = (
+                       SELECT MAX(a2.assignment_id) FROM WORKER_ASSIGNMENT a2 WHERE a2.report_id = r.report_id
+                   )
+                   WHERE """ + scope + """
+                   AND (%s OR EXISTS(
+                       SELECT 1 FROM REPORT_STATUS_HISTORY h
+                       WHERE h.report_id = r.report_id AND h.history_id > %s
+                   ) OR COALESCE(a.assignment_id, 0) > %s)
+               ) AS unread""",
+            (*scope_params, seen is None, (seen or {}).get("last_history_id", 0),
+             (seen or {}).get("last_assignment_id", 0)),
+        )
+        return bool(cursor.fetchone()["unread"])
+    finally:
+        close_db(cursor, connection)
+
+
+@app.route("/notifications/unread")
+@roles_required("STUDENT", "ADMIN", "WORKER")
+def notification_unread():
+    try:
+        response = jsonify(unread=has_unread_notifications(session["role"], session["user_id"]))
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    except Exception:
+        app.logger.exception("Could not check unread notifications")
+        return jsonify(unread=False), 503
+
+
 @app.route("/notifications")
 @roles_required("STUDENT", "ADMIN", "WORKER")
 def notifications():
     try:
+        watermark = notification_watermark()
         reports = fetch_reports(session["role"], session["user_id"])
         items = []
         for report in reports:
@@ -858,6 +951,11 @@ def notifications():
             else:
                 label = "A report status was updated"
             items.append({"label": label, "report": report, "time": report.get("updated_at") or report.get("created_at")})
+        try:
+            mark_notifications_seen(session["user_id"], watermark)
+        except Exception:
+            app.logger.exception("Could not mark notifications as seen")
+            flash("Could not mark notifications as read.", "error")
         return render_template("notifications.html", items=items, role=session["role"], page="notifications", page_title="Notifications")
     except Exception:
         app.logger.exception("Could not load notifications")
@@ -1292,10 +1390,11 @@ def update_assignment_status(assignment_id):
 
         completion_photo = request.files.get("completion_photo")
         completion_image_path = None
+        if next_status == "COMPLETED" and not (completion_photo and completion_photo.filename):
+            flash("Add a resolution photo before marking the task resolved.", "error")
+            return redirect(url_for("report_detail", report_id=report_id))
+
         if next_status == "COMPLETED":
-            if not completion_photo or not completion_photo.filename:
-                flash("Add a resolution photo before marking the task resolved.", "error")
-                return redirect(url_for("report_detail", report_id=report_id))
             try:
                 completion_image_path = save_uploaded_image(completion_photo)
             except ValueError as error:
@@ -1348,6 +1447,7 @@ def update_assignment_status(assignment_id):
                 completion_email["student_name"],
                 completion_email["report_id"],
                 completion_email["report_title"],
+                saved_photo_path,
             )
         except Exception:
             app.logger.exception("Student resolution email could not be sent")

@@ -35,7 +35,10 @@
             box-shadow: none !important;
             background: transparent !important;
         }
+
     </style>
+    {% include '_toast_notifications.html' %}
+    <script defer src="{{ url_for('static', filename='JS/button-tooltips.js') }}"></script>
 </head>
 
 <body>
@@ -92,14 +95,12 @@
 
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for category, message in messages %}
-                    <div class="server-message {{ category }}-message">
-                        {{ message }}
-                    </div>
+                    <div class="server-message {{ category }}-message" data-app-toast="{{ category }}" data-toast-title="{{ 'Login unsuccessful' if category == 'error' else '' }}">{{ message }}</div>
                 {% endfor %}
             {% endwith %}
 
             {% if error %}
-                <div class="server-message error-message">{{ error }}</div>
+                <div class="server-message error-message" data-app-toast="error" data-toast-title="Login unsuccessful">{{ error }}</div>
             {% endif %}
 
             <div class="welcome-text">
@@ -669,6 +670,11 @@ loginForm.addEventListener("submit", function(event) {
     if (!emailValid || !passwordValid || !roleValid) {
 
         event.preventDefault();
+
+        const message = [emailError, passwordError, roleError]
+            .map(element => element.textContent.trim())
+            .find(Boolean);
+        if (message) showAppToast(message, "error", "Login unsuccessful");
 
         const firstInvalid = [
             [emailInput, emailValid],

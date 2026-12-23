@@ -77,6 +77,8 @@
             outline-offset: 2px;
         }
     </style>
+    {% include '_toast_notifications.html' %}
+    <script defer src="{{ url_for('static', filename='JS/button-tooltips.js') }}"></script>
 </head>
 
 <body>
@@ -162,13 +164,13 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 {% if error %}
-                <div class="server-message error-message">
+                <div class="server-message error-message" data-app-toast="error" data-toast-title="Registration unsuccessful">
                     {{ error }}
                 </div>
                 {% endif %}
 
                 {% if success %}
-                <div class="server-message success-message">
+                <div class="server-message success-message" data-app-toast="success">
                     {{ success }}
                 </div>
                 {% endif %}

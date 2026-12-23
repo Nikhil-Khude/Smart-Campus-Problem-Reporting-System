@@ -16,13 +16,62 @@
 
 <div class="report-form-layout">
 
+    <!-- Report guidance -->
+    <section class="form-guidance" aria-labelledby="report-guidance-title">
+        <div class="guidance-heading">
+            <span class="guidance-icon" aria-hidden="true">✦</span>
+            <span>
+                <h2 id="report-guidance-title">What makes a useful report?</h2>
+                <small>Small details can help the team respond.</small>
+            </span>
+        </div>
+
+        <div class="guidance-content">
+        <ul class="guidance-list">
+
+            <li>
+                <span>01</span>
+                <div>
+                    <strong>Be specific</strong>
+                    <p>Add a room number, floor or nearby landmark.</p>
+                </div>
+            </li>
+
+            <li>
+                <span>02</span>
+                <div>
+                    <strong>Describe the impact</strong>
+                    <p>Tell us how the issue affects people using the space.</p>
+                </div>
+            </li>
+
+            <li>
+                <span>03</span>
+                <div>
+                    <strong>Add a clear photo</strong>
+                    <p>A photo helps the right team understand what to bring.</p>
+                </div>
+            </li>
+
+        </ul>
+
+        <div class="emergency-note">
+            <span>!</span>
+            <p>
+                <strong>Immediate danger?</strong><br>
+                Contact campus emergency services instead of waiting for a report response.
+            </p>
+        </div>
+        </div>
+    </section>
+
     <section class="panel report-form-panel">
 
         <div class="form-panel-heading">
             <div>
                 <span class="form-step">01</span>
                 <div>
-                    <h2>Issue details</h2>
+                    <h2>ISSUE DETAILS</h2>
                     <p>Fields marked <span class="required">*</span> are required.</p>
                 </div>
             </div>
@@ -39,8 +88,8 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <!-- Report Title -->
-            <label>
-                Report title <span class="required">*</span>
+            <label class="report-title">
+                <span>Report title <span class="required">*</span></span>
 
                 <input type="text"
                        name="title"
@@ -56,7 +105,7 @@
             <div class="form-row">
 
                 <label>
-                    Category <span class="required">*</span>
+                    <span>Category <span class="required">*</span></span>
 
                     <select name="category_id" required>
                         <option value="">Choose a category</option>
@@ -72,7 +121,7 @@
                 </label>
 
                 <label>
-                    Priority <span class="required">*</span>
+                    <span>Priority <span class="required">*</span></span>
 
                     <select name="severity" required>
                         <option value="LOW">Low</option>
@@ -86,17 +135,17 @@
 
             </div>
 
-            <!-- Building -->
+            <!-- Campus location -->
             <label>
-                Building <span class="required">*</span>
+                <span>Location <span class="required">*</span></span>
 
                 <select name="building" required>
-                    <option value="">Select a building</option>
-                    <option>Arts Building</option>
-                    <option>Main Library</option>
-                    <option>Science Centre</option>
-                    <option>Student Union</option>
-                    <option>West Hall</option>
+                    <option value="">Select a Location</option>
+                    <option>MES Senior College</option>
+                    <option>MES IMCC Postgraduate Building</option>
+                    <option>MES Auditorium</option>
+                    <option>Library</option>
+                    <option>IMCC Campus Common Areas</option>
                 </select>
 
                 <small class="field-error" id="buildingError"></small>
@@ -104,7 +153,7 @@
 
             <!-- Specific Location -->
             <label>
-                Specific location <span class="required">*</span>
+                <span>Specific location <span class="required">*</span></span>
 
                 <input type="text"
                        name="location"
@@ -116,8 +165,8 @@
             </label>
 
             <!-- Description -->
-            <label>
-                Description <span class="required">*</span>
+            <label class="report-field-description">
+                <span>Description <span class="required">*</span></span>
 
                 <textarea name="description"
                           rows="6"
@@ -134,8 +183,8 @@
             </label>
 
             <!-- Case Photo -->
-            <label>
-                Case photo <span class="required">*</span>
+            <label class="report-photo">
+                <span>Case photo <span class="required">*</span></span>
 
                 <input type="file"
                        name="image"
@@ -178,53 +227,7 @@
 
     </section>
 
-    <!-- Guidance Section -->
-    <aside class="form-guidance">
 
-        <div class="guidance-top">
-            <span class="guidance-icon">✦</span>
-            <p class="eyebrow">HELP US HELP YOU</p>
-            <h2>What makes a useful report?</h2>
-            <p>Small details can make a big difference to the team responding.</p>
-        </div>
-
-        <ul class="guidance-list">
-
-            <li>
-                <span>01</span>
-                <div>
-                    <strong>Be specific</strong>
-                    <p>Add a room number, floor or nearby landmark.</p>
-                </div>
-            </li>
-
-            <li>
-                <span>02</span>
-                <div>
-                    <strong>Describe the impact</strong>
-                    <p>Tell us how the issue affects people using the space.</p>
-                </div>
-            </li>
-
-            <li>
-                <span>03</span>
-                <div>
-                    <strong>Add a clear photo</strong>
-                    <p>A photo helps the right team understand what to bring.</p>
-                </div>
-            </li>
-
-        </ul>
-
-        <div class="emergency-note">
-            <span>!</span>
-            <p>
-                <strong>Immediate danger?</strong><br>
-                Contact campus emergency services instead of waiting for a report response.
-            </p>
-        </div>
-
-    </aside>
 
 </div>
 
@@ -362,7 +365,7 @@
 
         if (input.value.trim() === '') {
 
-            showError(input, error, 'Please select a building.');
+            showError(input, error, 'Please select a location.');
 
             return false;
         }
