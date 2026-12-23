@@ -202,6 +202,33 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
     )
     send_smtp_message(message)
 
+def send_worker_assignment_email(worker_email, worker_name, report_id, report_title, category_name, location, due_date):
+    """Tell a worker when a campus report is assigned to their account."""
+    if not worker_email:
+        raise RuntimeError("The worker does not have an email address.")
+
+    reference = f"SC-{report_id:04d}"
+    target_date = due_date.strftime("%d %B %Y") if due_date else "To be confirmed"
+    message = EmailMessage()
+    message["Subject"] = f"New campus task assigned: {reference}"
+    message["To"] = worker_email
+    message.set_content(
+        f"Dear {worker_name},\n\n"
+        "A new campus report has been assigned to you.\n\n"
+        "Task Details:\n\n"
+        f"- Report ID: {reference}\n"
+        f"- Issue: {report_title}\n"
+        f"- Category: {category_name}\n"
+        f"- Location: {location or 'Not provided'}\n"
+        f"- Target date: {target_date}\n\n"
+        "Sign in to your Smart Campus worker account and open My tasks to review the assignment.\n\n"
+        "Regards,\n"
+        "Smart Campus Administration\n"
+        "Smart Campus Problem Reporting System"
+    )
+    send_smtp_message(message)
+
+
 def create_password_reset_token():
     """Return a one-time token and its SHA-256 digest for database storage."""
     token = secrets.token_urlsafe(32)
