@@ -958,6 +958,7 @@ def workers_page():
             "workers.html",
             workers=workers,
             pending_workers=pending_workers,
+            worker_service_skills=WORKER_SERVICE_SKILLS,
             role=session["role"],
             page="workers",
             page_title="Campus workers",
