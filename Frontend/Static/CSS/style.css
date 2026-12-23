@@ -1424,8 +1424,6 @@ body.app-body {
 
 /* Worker roster and report assignment screens */
 .worker-page-heading { align-items: flex-end; }
-.worker-page-heading > .worker-add-link { flex: none; }
-.worker-add-link span { margin-right: 5px; font-size: 17px; line-height: 1; }
 .worker-management-layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(270px,.82fr); align-items: start; gap: 16px; }
 .worker-roster-panel,.worker-invite-panel,.pending-workers-panel { padding: 20px; }
 .worker-management-side { display: grid; gap: 16px; min-width: 0; }
@@ -1712,4 +1710,25 @@ body.app-body {
     .auth-panel::after {
         display: none;
     }
+}
+
+
+/* Campus worker roster refinements */
+.worker-management-layout { gap: 18px; }
+.worker-roster-panel,.worker-invite-panel,.pending-workers-panel { padding: 22px; }
+.worker-search-field { height: 44px; border-radius: 10px; }
+.worker-search-field input { font-size: 12px; }
+.workers-table th { padding-top: 12px; padding-bottom: 12px; font-size: 10px; letter-spacing: .055em; }
+.workers-table td { padding-top: 15px; padding-bottom: 15px; font-size: 11px; }
+.worker-name-cell strong { color: #20263a; font-size: 12px; }
+.worker-skill-tags { gap: 5px; }
+.worker-skill-tags > span { padding: 5px 8px; font-size: 10px; }
+.worker-access-pill { font-size: 10px; }
+.roster-note { color: #70758a; font-size: 11px; }
+.pending-worker-list li { padding-top: 13px; padding-bottom: 13px; }
+.pending-worker-details strong { font-size: 11px; }
+.pending-worker-details small { font-size: 10px; }
+.pending-worker-status { font-size: 9px; }
+@media (max-width: 600px) {
+    .worker-roster-panel,.worker-invite-panel,.pending-workers-panel { padding: 16px; }
 }
