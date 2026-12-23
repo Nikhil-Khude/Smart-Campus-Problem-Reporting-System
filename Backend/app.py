@@ -430,9 +430,65 @@ def login():
         close_db(cursor, connection)
 
 
-@app.route("/forgot-password", methods=["GET"])
+@app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    return render_template("forgot_password.html")
+    if request.method == "GET":
+        return render_template("forgot_password.html")
+
+    email = request.form.get("email", "").strip().lower()
+    roles = {"STUDENT": "STUDENT", "WORKER": "WORKER", "ADMIN": "ADMIN", "ADMINISTRATOR": "ADMIN"}
+    role = roles.get(request.form.get("role", "").strip().upper())
+    confirmation = "If an account matches those details, a password reset link will be sent. Check your inbox and spam folder."
+    if not role or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 150:
+        flash(confirmation, "success")
+        return redirect(url_for("forgot_password"))
+
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "DELETE FROM PASSWORD_RESET_TOKEN WHERE expires_at <= CURRENT_TIMESTAMP OR used_at IS NOT NULL"
+        )
+        cursor.execute(
+            "SELECT user_id, full_name, institutional_email FROM `USER` "
+            "WHERE institutional_email = %s AND role = %s FOR UPDATE",
+            (email, role),
+        )
+        user = cursor.fetchone()
+        if user:
+            cursor.execute(
+                "SELECT reset_id FROM PASSWORD_RESET_TOKEN "
+                "WHERE user_id = %s AND created_at > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 MINUTE) "
+                "LIMIT 1",
+                (user["user_id"],),
+            )
+            if not cursor.fetchone():
+                token, token_hash = create_password_reset_token()
+                cursor.execute("DELETE FROM PASSWORD_RESET_TOKEN WHERE user_id = %s", (user["user_id"],))
+                cursor.execute(
+                    "INSERT INTO PASSWORD_RESET_TOKEN (user_id, token_hash, expires_at) "
+                    "VALUES (%s, %s, %s)",
+                    (user["user_id"], token_hash, datetime.now() + PASSWORD_RESET_TOKEN_TTL),
+                )
+                connection.commit()
+                reset_url = url_for("reset_password", token=token, _external=True)
+                try:
+                    send_password_reset_email(user["institutional_email"], user["full_name"], reset_url)
+                except Exception:
+                    app.logger.exception("Password reset email could not be sent")
+                    cursor.execute("DELETE FROM PASSWORD_RESET_TOKEN WHERE token_hash = %s", (token_hash,))
+                    connection.commit()
+        flash(confirmation, "success")
+        return redirect(url_for("forgot_password"))
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Password reset request failed")
+        flash("Password reset is temporarily unavailable. Please try again later.", "error")
+        return redirect(url_for("forgot_password"))
+    finally:
+        close_db(cursor, connection)
 
 
 
