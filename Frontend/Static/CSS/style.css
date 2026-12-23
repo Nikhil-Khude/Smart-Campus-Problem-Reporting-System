@@ -1439,6 +1439,9 @@ body.app-body {
 .worker-name-cell span { flex: none; width: 30px; height: 30px; }
 .worker-access-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; color: #227957; background: #eaf6ef; font-size: 9px; }
 .worker-access-pill::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+.worker-skill-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.worker-skill-tags > span { display: inline-flex; padding: 4px 7px; border-radius: 999px; color: #5544c3; background: #f0edff; font-size: 9px; line-height: 1.3; white-space: nowrap; }
+.worker-skill-tags > .worker-skill-unset { color: #777c8e; background: #f2f1ee; }
 .worker-search-empty { margin: 13px 0 4px; color: #74798c; font-size: 11px; }
 .worker-roster-empty { padding: 24px 8px 18px; }
 .worker-invite-panel .eyebrow { margin-bottom: 7px; }
@@ -1450,6 +1453,18 @@ body.app-body {
 .worker-invite-form input:focus { outline: 0; border-color: #9b91eb; box-shadow: 0 0 0 3px rgba(103,86,216,.1); }
 .worker-invite-form button { justify-content: center; width: 100%; gap: 8px; margin-top: 2px; }
 .worker-invite-form button span { font-size: 15px; }
+.worker-skill-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.worker-skill-fieldset legend { padding: 0; color: #555c70; font-size: 10px; font-weight: 700; }
+.worker-skill-fieldset legend span { margin-left: 5px; color: #85899a; font-size: 9px; font-weight: 500; }
+.worker-skill-help { margin: 5px 0 8px; color: #85899a; font-size: 9px; line-height: 1.45; }
+.worker-skill-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.worker-invite-form .worker-skill-option { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 34px; padding: 7px 8px; border: 1px solid #e5e2dc; border-radius: 8px; color: #555c70; background: #fff; font-size: 9px; font-weight: 500; cursor: pointer; }
+.worker-invite-form .worker-skill-option:has(input:checked) { border-color: #b8b0ef; color: #5544c3; background: #f7f5ff; }
+.worker-invite-form .worker-skill-option:focus-within { outline: 2px solid rgba(103,86,216,.22); outline-offset: 1px; }
+.worker-invite-form .worker-skill-option input[type="checkbox"] { flex: none; width: 14px; height: 14px; margin: 0; padding: 0; border: 0; accent-color: #6756d8; }
+.worker-invite-form .worker-skill-option > span { font-size: 9px; line-height: 1.35; }
+.worker-skill-error { margin: 1px 0 0; color: #c9363e; font-size: 10px; }
+.worker-skill-error[hidden] { display: none; }
 .pending-workers-panel .workers-heading { margin-bottom: 13px; }
 .pending-worker-list { margin: 0; padding: 0; list-style: none; }
 .pending-worker-list li { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; align-items: center; gap: 9px; padding: 11px 0; border-top: 1px solid #efede8; }
@@ -1481,7 +1496,7 @@ body.app-body {
     .worker-management-side { grid-template-columns: minmax(0,1fr); }
     .worker-roster-panel,.worker-invite-panel,.pending-workers-panel { padding: 16px; }
     .worker-search-field { margin-bottom: 12px; }
-    .workers-table { min-width: 620px; }
+    .workers-table { min-width: 760px; }
     .pending-worker-list li { grid-template-columns: 28px minmax(0,1fr); }
     .pending-worker-status { grid-column: 2; justify-self: start; margin-top: -3px; }
 }
