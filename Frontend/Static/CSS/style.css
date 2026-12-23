@@ -1712,7 +1712,7 @@ body.app-body {
     }
 }
 
-<<<<<<< HEAD
+
 /* Report form layout */
 .app-content:has(.report-form-layout) {
     width: 100%;
@@ -1821,7 +1821,7 @@ body.app-body {
 .report-form-layout .urgent-check strong { font-size: 14px; }
 .report-form-layout .figma-report-form input[type="file"]::file-selector-button { font-size: 12px; }
 .report-form-layout .form-actions .button { font-size: 14px; }
-=======
+
 
 /* Campus worker roster refinements */
 .worker-management-layout { gap: 18px; }
@@ -1842,4 +1842,4 @@ body.app-body {
 @media (max-width: 600px) {
     .worker-roster-panel,.worker-invite-panel,.pending-workers-panel { padding: 16px; }
 }
->>>>>>> c82a2ec83f9ed1c8014f39c1f5913fa2af36a612
+
