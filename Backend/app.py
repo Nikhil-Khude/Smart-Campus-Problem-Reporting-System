@@ -507,22 +507,55 @@ def find_valid_password_reset(cursor, token, lock=False):
     return cursor.fetchone()
 
 
-@app.route("/reset-password/<token>", methods=["GET"])
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
 def reset_password(token):
     connection = cursor = None
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        reset = find_valid_password_reset(cursor, token)
+        reset = find_valid_password_reset(cursor, token, lock=request.method == "POST")
         if not reset:
             return render_template(
                 "reset_password.html",
                 token_valid=False,
                 error="This reset link is invalid or expired. Request a new one.",
             ), 410
-        return render_template("reset_password.html", token=token, token_valid=True)
+        if request.method == "GET":
+            return render_template("reset_password.html", token=token, token_valid=True)
+
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        if len(password) < 8 or len(password) > 128:
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                error="Password must be between 8 and 128 characters.",
+            ), 400
+        if password != confirm_password:
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                error="The passwords do not match.",
+            ), 400
+
+        cursor.execute(
+            "UPDATE `USER` SET password_hash = %s WHERE user_id = %s",
+            (generate_password_hash(password), reset["user_id"]),
+        )
+        cursor.execute(
+            "UPDATE PASSWORD_RESET_TOKEN SET used_at = CURRENT_TIMESTAMP "
+            "WHERE user_id = %s AND used_at IS NULL",
+            (reset["user_id"],),
+        )
+        connection.commit()
+        flash("Your password was reset. Sign in with your new password.", "success")
+        return redirect(url_for("login"))
     except Exception:
-        app.logger.exception("Could not check password reset link")
+        if connection:
+            connection.rollback()
+        app.logger.exception("Password reset failed")
         return render_template(
             "reset_password.html",
             token_valid=False,
