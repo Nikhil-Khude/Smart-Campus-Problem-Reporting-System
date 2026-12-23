@@ -1782,3 +1782,28 @@ body.app-body {
 .report-form-layout .figma-report-form textarea:focus { border-color: #887ce0; }
 .report-form-layout .figma-report-form .form-actions { border-color: #dcd3e8; }
 .report-form-layout .draft-message:empty { display: none; }
+
+
+/* Readable typography on the report form */
+.app-content:has(.report-form-layout) .form-page-heading .page-intro { font-size: 15px; }
+.report-form-layout .guidance-heading h2 { font-size: 18px; }
+.report-form-layout .guidance-heading small { font-size: 13px; }
+.report-form-layout .guidance-list li > span { font-size: 12px; }
+.report-form-layout .guidance-list strong { font-size: 14px; }
+.report-form-layout .guidance-list p,
+.report-form-layout .emergency-note p { font-size: 13px; }
+.report-form-layout .form-panel-heading h2 { font-size: 18px; }
+.report-form-layout .form-panel-heading p,
+.report-form-layout .form-estimate,
+.report-form-layout .form-step { font-size: 12px; }
+.report-form-layout .figma-report-form label { font-size: 14px; gap: 7px; }
+.report-form-layout .figma-report-form input,
+.report-form-layout .figma-report-form select,
+.report-form-layout .figma-report-form textarea { font-size: 14px; }
+.report-form-layout .figma-report-form input:not([type="checkbox"]),
+.report-form-layout .figma-report-form select { min-height: 44px; }
+.report-form-layout .figma-report-form small,
+.report-form-layout .draft-message { font-size: 12px; }
+.report-form-layout .urgent-check strong { font-size: 14px; }
+.report-form-layout .figma-report-form input[type="file"]::file-selector-button { font-size: 12px; }
+.report-form-layout .form-actions .button { font-size: 14px; }
