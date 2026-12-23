@@ -30,7 +30,7 @@
         </section>
     </div>
     <aside class="detail-side-column">
-        <section class="service-card"><p class="eyebrow">SERVICE DETAILS</p><h2>Report information</h2><div class="service-row"><span>Current status</span><strong>{{ report.status|replace('_',' ')|title }}</strong></div><div class="service-row"><span>Assigned team</span><strong>{{ report.worker_name or 'Awaiting assignment' }}</strong></div><div class="service-row"><span>Target date</span><strong>{{ report.due_at.strftime('%d %b %Y') if report.due_at else 'To be confirmed' }}</strong></div><div class="service-help"><span>i</span><p>Updates to this report will appear in your notifications.</p></div></section>
+        <section class="service-card"><p class="eyebrow">SERVICE DETAILS</p><h2>Report information</h2><div class="service-row"><span>Current status</span><strong>{{ report.status|replace('_',' ')|title }}</strong></div><div class="service-row"><span>Assigned team</span><strong>{{ report.worker_name or 'Awaiting assignment' }}</strong></div>{% if role == 'STUDENT' %}<div class="service-row"><span>Worker type</span><strong>{{ report.worker_service_skills or ('Not set' if report.worker_name else 'Awaiting assignment') }}</strong></div>{% endif %}<div class="service-row"><span>Target date</span><strong>{{ report.due_at.strftime('%d %b %Y') if report.due_at else 'To be confirmed' }}</strong></div><div class="service-help"><span>i</span><p>Updates to this report will appear in your notifications.</p></div></section>
         {% if role == 'ADMIN' %}
         <section class="panel admin-actions-panel assignment-panel">
             <p class="eyebrow">ADMIN REVIEW</p>
