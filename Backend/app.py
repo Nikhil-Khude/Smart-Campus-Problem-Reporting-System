@@ -10,6 +10,7 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
@@ -197,6 +198,24 @@ def create_password_reset_token():
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     return token, token_hash
 
+
+def build_password_reset_url(token):
+    """Use the configured public origin when building emailed reset links."""
+    reset_path = url_for("reset_password", token=token)
+    base_url = os.getenv("APP_BASE_URL", "").strip()
+    if not base_url:
+        return url_for("reset_password", token=token, _external=True)
+
+    parsed_url = urlsplit(base_url)
+    if (
+        parsed_url.scheme not in {"http", "https"}
+        or not parsed_url.netloc
+        or parsed_url.path not in {"", "/"}
+        or parsed_url.query
+        or parsed_url.fragment
+    ):
+        raise RuntimeError("APP_BASE_URL must be an HTTP(S) origin without a path.")
+    return f"{base_url.rstrip('/')}{reset_path}"
 
 def send_password_reset_email(recipient_email, student_name, reset_url):
     """Email a short-lived reset link to the account's registered address."""
@@ -472,7 +491,7 @@ def forgot_password():
                     (user["user_id"], token_hash, datetime.now() + PASSWORD_RESET_TOKEN_TTL),
                 )
                 connection.commit()
-                reset_url = url_for("reset_password", token=token, _external=True)
+                reset_url = build_password_reset_url(token)
                 try:
                     send_password_reset_email(user["institutional_email"], user["full_name"], reset_url)
                 except Exception:
