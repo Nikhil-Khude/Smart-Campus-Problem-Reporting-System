@@ -141,8 +141,8 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
 
 
 
-def send_resolution_email(recipient_email, student_name, report_id, report_title):
-    """Email the student a clear summary when their campus report is resolved."""
+def send_smtp_message(message):
+    """Send an email using the SMTP settings from the project .env file."""
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_username = os.getenv("SMTP_USERNAME", "").strip()
@@ -151,6 +151,19 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
 
     if not all((smtp_host, smtp_username, smtp_password, sender_email)):
         raise RuntimeError("Configure SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM in .env.")
+    if "From" not in message:
+        message["From"] = formataddr(("Smart Campus Administration", sender_email))
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.ehlo()
+        smtp.login(smtp_username, smtp_password)
+        smtp.send_message(message)
+
+
+def send_resolution_email(recipient_email, student_name, report_id, report_title):
+    """Email the student a clear summary when their campus report is resolved."""
     if not recipient_email:
         raise RuntimeError("The report does not have a student email address.")
 
@@ -158,7 +171,7 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
     resolution_date = datetime.now().strftime("%d %B %Y")
     message = EmailMessage()
     message["Subject"] = f"Your Smart Campus report {reference} has been resolved"
-    message["From"] = formataddr(("Smart Campus Administration", sender_email))
+    message["From"] = formataddr(("Smart Campus Administration", os.getenv("SMTP_FROM", "").strip()))
     message["To"] = recipient_email
     message.set_content(
         f"Dear {student_name},\n\n"
@@ -175,13 +188,7 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         "Smart Campus Administration\n"
         "Smart Campus Problem Reporting System"
     )
-
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
-        smtp.ehlo()
-        smtp.starttls(context=ssl.create_default_context())
-        smtp.ehlo()
-        smtp.login(smtp_username, smtp_password)
-        smtp.send_message(message)
+    send_smtp_message(message)
 
 def record_email_notification(report_id, user_id):
     """Record a successfully sent report email for the notification history."""
