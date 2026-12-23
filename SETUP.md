@@ -41,14 +41,22 @@ Use Python 3.11+ and MySQL 8+.
 
    In MySQL Workbench, open and run the same SQL file. Existing and fresh databases can both use it.
 
-5. Create staff accounts from a trusted terminal. The script asks for a password without echoing it:
+5. Add service skill tables for worker profiles. Fresh databases already get these tables from `database/schema.sql`. For an existing database, run this once after the worker registration table exists:
+
+   ```bash
+   mysql -u your_mysql_user -p < database/worker_service_skills_migration.sql
+   ```
+
+   In MySQL Workbench, open and run the same SQL file. Admins can then assign one or more service skills to a pending worker email. The chosen skills carry over when the worker finishes account setup.
+
+6. Create staff accounts from a trusted terminal. The script asks for a password without echoing it:
 
    ```bash
    python Backend/create_staff.py --name "Campus Admin" --email admin@campus.edu --role ADMIN
    python Backend/create_staff.py --name "Maintenance Worker" --email worker@campus.edu --role WORKER
    ```
 
-6. Start the server from the project root:
+7. Start the server from the project root:
 
    ```bash
    python Backend/app.py
