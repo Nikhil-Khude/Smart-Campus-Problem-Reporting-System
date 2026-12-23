@@ -24,6 +24,7 @@ MAX_IMAGE_SIZE = 10 * 1024 * 1024
 LOGIN_FAILURE_LIMIT = 5
 LOGIN_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK_TIME = timedelta(minutes=15)
+PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 app = Flask(
     __name__,
@@ -184,6 +185,31 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         "The campus team has taken the necessary action to resolve your reported issue.\n\n"
         "Kindly log in to your student portal and verify the resolution.\n\n"
         "Thank you for your patience and cooperation.\n\n"
+        "Regards,\n"
+        "Smart Campus Administration\n"
+        "Smart Campus Problem Reporting System"
+    )
+    send_smtp_message(message)
+
+def create_password_reset_token():
+    """Return a one-time token and its SHA-256 digest for database storage."""
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return token, token_hash
+
+
+def send_password_reset_email(recipient_email, student_name, reset_url):
+    """Email a short-lived reset link to the account's registered address."""
+    message = EmailMessage()
+    message["Subject"] = "Reset your Smart Campus password"
+    message["To"] = recipient_email
+    message.set_content(
+        f"Dear {student_name},\n\n"
+        "We received a request to reset the password for your Smart Campus account.\n\n"
+        "Use this link to choose a new password:\n"
+        f"{reset_url}\n\n"
+        "The link expires in 30 minutes and can only be used once. "
+        "If you did not request this change, you can ignore this email.\n\n"
         "Regards,\n"
         "Smart Campus Administration\n"
         "Smart Campus Problem Reporting System"
