@@ -1292,7 +1292,10 @@ def update_assignment_status(assignment_id):
 
         completion_photo = request.files.get("completion_photo")
         completion_image_path = None
-        if next_status == "COMPLETED" and completion_photo and completion_photo.filename:
+        if next_status == "COMPLETED":
+            if not completion_photo or not completion_photo.filename:
+                flash("Add a resolution photo before marking the task resolved.", "error")
+                return redirect(url_for("report_detail", report_id=report_id))
             try:
                 completion_image_path = save_uploaded_image(completion_photo)
             except ValueError as error:
