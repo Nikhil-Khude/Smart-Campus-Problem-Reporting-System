@@ -13,7 +13,7 @@
     </form>
     {% if reports %}
     <div class="report-table-wrap"><table class="report-table full-report-table">
-        <thead><tr><th>Report</th><th>ID / Location</th>{% if role == 'ADMIN' %}<th>Reported by</th>{% endif %}<th>Priority</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+        <thead><tr><th>Report</th><th>ID / Location</th>{% if role == 'ADMIN' %}<th>Reported by</th>{% endif %}<th>Priority</th><th>Status</th>{% if role == 'STUDENT' %}<th>Assigned worker</th>{% endif %}<th>Updated</th><th></th></tr></thead>
         <tbody>{% for report in reports %}<tr>
             <td><a class="report-row-link" href="{{ url_for('report_detail', report_id=report.report_id) }}"><span class="table-report-title">{{ report.title }}</span><small>{{ report.category_name }}</small></a></td>
             <td><span class="table-id">#SC-{{ '%04d'|format(report.report_id) }}</span><small class="table-location">{{ report.location or 'Location not added' }}</small></td>
@@ -26,6 +26,12 @@
                 <span class="status-pill status-{{ report.status|lower|replace('_', '-') }}">{{ report.status|replace('_', ' ')|title }}</span>
                 {% endif %}
             </td>
+            {% if role == 'STUDENT' %}
+            <td>
+                <span class="table-report-title">{{ report.worker_name or 'Awaiting assignment' }}</span>
+                <small>{{ report.worker_service_skills if report.worker_name and report.worker_service_skills else ('Worker type not set' if report.worker_name else 'No worker assigned yet') }}</small>
+            </td>
+            {% endif %}
             <td>{{ report.updated_at.strftime('%d %b %Y') if report.updated_at else '—' }}</td>
             <td><a class="row-arrow" href="{{ url_for('report_detail', report_id=report.report_id) }}" aria-label="Open report">↗</a></td>
         </tr>{% endfor %}</tbody>

@@ -20,6 +20,22 @@ CREATE TABLE IF NOT EXISTS WORKER_REGISTRATION (
     CONSTRAINT fk_worker_registration_admin FOREIGN KEY (added_by) REFERENCES `USER` (user_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS WORKER_SERVICE_SKILL (
+    worker_id INT NOT NULL,
+    service_skill VARCHAR(100) NOT NULL,
+    PRIMARY KEY (worker_id, service_skill),
+    CONSTRAINT fk_worker_service_skill_worker
+        FOREIGN KEY (worker_id) REFERENCES `USER` (user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS WORKER_REGISTRATION_SERVICE_SKILL (
+    registration_id INT NOT NULL,
+    service_skill VARCHAR(100) NOT NULL,
+    PRIMARY KEY (registration_id, service_skill),
+    CONSTRAINT fk_worker_registration_skill_registration
+        FOREIGN KEY (registration_id) REFERENCES WORKER_REGISTRATION (registration_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS CATEGORY (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
     category_name VARCHAR(100) NOT NULL UNIQUE,
@@ -100,6 +116,18 @@ CREATE TABLE IF NOT EXISTS AUTH_LOGIN_ATTEMPT (
     failed_attempts INT NOT NULL DEFAULT 0,
     first_attempt_at DATETIME NOT NULL,
     locked_until DATETIME NULL
+);
+
+CREATE TABLE IF NOT EXISTS PASSWORD_RESET_TOKEN (
+    reset_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL,
+    CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES `USER` (user_id) ON DELETE CASCADE,
+    INDEX idx_password_reset_user_created (user_id, created_at),
+    INDEX idx_password_reset_expires (expires_at)
 );
 
 INSERT IGNORE INTO CATEGORY (category_name, description) VALUES

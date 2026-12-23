@@ -20,10 +20,15 @@ def main():
         parser.error("name must contain 2 to 100 characters")
     if len(email) > 150 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         parser.error("enter a valid email address")
-    password = getpass.getpass("Temporary password (minimum 12 characters): ")
+    minimum_password_length = 12 if args.role == "ADMIN" else 8
+    password = getpass.getpass(
+        f"Temporary password (minimum {minimum_password_length} characters): "
+    )
     confirmation = getpass.getpass("Confirm password: ")
-    if len(password) < 12 or password != confirmation:
-        parser.error("passwords must match and contain at least 12 characters")
+    if len(password) < minimum_password_length or password != confirmation:
+        parser.error(
+            f"passwords must match and contain at least {minimum_password_length} characters"
+        )
 
     connection = get_db_connection()
     cursor = connection.cursor()

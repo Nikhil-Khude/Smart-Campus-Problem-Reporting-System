@@ -10,6 +10,7 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
@@ -24,6 +25,17 @@ MAX_IMAGE_SIZE = 10 * 1024 * 1024
 LOGIN_FAILURE_LIMIT = 5
 LOGIN_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK_TIME = timedelta(minutes=15)
+PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
+PASSWORD_POLICY = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$")
+WORKER_SERVICE_SKILLS = (
+    "Accessibility",
+    "Cleaning",
+    "Electrical",
+    "Grounds",
+    "IT & equipment",
+    "Plumbing",
+    "Safety",
+)
 
 app = Flask(
     __name__,
@@ -141,8 +153,8 @@ def save_uploaded_image(upload, upload_dir=UPLOAD_DIR):
 
 
 
-def send_resolution_email(recipient_email, student_name, report_id, report_title):
-    """Email the student a clear summary when their campus report is resolved."""
+def send_smtp_message(message):
+    """Send an email using the SMTP settings from the project .env file."""
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_username = os.getenv("SMTP_USERNAME", "").strip()
@@ -151,6 +163,19 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
 
     if not all((smtp_host, smtp_username, smtp_password, sender_email)):
         raise RuntimeError("Configure SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM in .env.")
+    if "From" not in message:
+        message["From"] = formataddr(("Smart Campus Administration", sender_email))
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.ehlo()
+        smtp.login(smtp_username, smtp_password)
+        smtp.send_message(message)
+
+
+def send_resolution_email(recipient_email, student_name, report_id, report_title):
+    """Email the student a clear summary when their campus report is resolved."""
     if not recipient_email:
         raise RuntimeError("The report does not have a student email address.")
 
@@ -158,7 +183,7 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
     resolution_date = datetime.now().strftime("%d %B %Y")
     message = EmailMessage()
     message["Subject"] = f"Your Smart Campus report {reference} has been resolved"
-    message["From"] = formataddr(("Smart Campus Administration", sender_email))
+    message["From"] = formataddr(("Smart Campus Administration", os.getenv("SMTP_FROM", "").strip()))
     message["To"] = recipient_email
     message.set_content(
         f"Dear {student_name},\n\n"
@@ -175,13 +200,50 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
         "Smart Campus Administration\n"
         "Smart Campus Problem Reporting System"
     )
+    send_smtp_message(message)
 
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
-        smtp.ehlo()
-        smtp.starttls(context=ssl.create_default_context())
-        smtp.ehlo()
-        smtp.login(smtp_username, smtp_password)
-        smtp.send_message(message)
+def create_password_reset_token():
+    """Return a one-time token and its SHA-256 digest for database storage."""
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return token, token_hash
+
+
+def build_password_reset_url(token):
+    """Use the configured public origin when building emailed reset links."""
+    reset_path = url_for("reset_password", token=token)
+    base_url = os.getenv("APP_BASE_URL", "").strip()
+    if not base_url:
+        return url_for("reset_password", token=token, _external=True)
+
+    parsed_url = urlsplit(base_url)
+    if (
+        parsed_url.scheme not in {"http", "https"}
+        or not parsed_url.netloc
+        or parsed_url.path not in {"", "/"}
+        or parsed_url.query
+        or parsed_url.fragment
+    ):
+        raise RuntimeError("APP_BASE_URL must be an HTTP(S) origin without a path.")
+    return f"{base_url.rstrip('/')}{reset_path}"
+
+def send_password_reset_email(recipient_email, student_name, reset_url):
+    """Email a short-lived reset link to the account's registered address."""
+    message = EmailMessage()
+    message["Subject"] = "Reset your Smart Campus password"
+    message["To"] = recipient_email
+    message.set_content(
+        f"Dear {student_name},\n\n"
+        "We received a request to reset the password for your Smart Campus account.\n\n"
+        "Use this link to choose a new password:\n"
+        f"{reset_url}\n\n"
+        "The link expires in 30 minutes and can only be used once. "
+        "If you did not request this change, you can ignore this email.\n\n"
+        "Regards,\n"
+        "Smart Campus Administration\n"
+        "Smart Campus Problem Reporting System"
+    )
+    send_smtp_message(message)
 
 def record_email_notification(report_id, user_id):
     """Record a successfully sent report email for the notification history."""
@@ -398,10 +460,161 @@ def login():
         close_db(cursor, connection)
 
 
-@app.route("/forgot-password", methods=["GET"])
+@app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    return render_template("forgot_password.html")
+    if request.method == "GET":
+        return render_template("forgot_password.html")
 
+    email = request.form.get("email", "").strip().lower()
+    roles = {"STUDENT": "STUDENT", "WORKER": "WORKER", "ADMIN": "ADMIN", "ADMINISTRATOR": "ADMIN"}
+    role = roles.get(request.form.get("role", "").strip().upper())
+    confirmation = "If an account matches those details, a password reset link will be sent. Check your inbox and spam folder."
+    if not role or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 150:
+        flash(confirmation, "success")
+        return redirect(url_for("forgot_password"))
+
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "DELETE FROM PASSWORD_RESET_TOKEN WHERE expires_at <= CURRENT_TIMESTAMP OR used_at IS NOT NULL"
+        )
+        cursor.execute(
+            "SELECT user_id, full_name, institutional_email FROM `USER` "
+            "WHERE institutional_email = %s AND role = %s FOR UPDATE",
+            (email, role),
+        )
+        user = cursor.fetchone()
+        if user:
+            cursor.execute(
+                "SELECT reset_id FROM PASSWORD_RESET_TOKEN "
+                "WHERE user_id = %s AND created_at > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 MINUTE) "
+                "LIMIT 1",
+                (user["user_id"],),
+            )
+            if not cursor.fetchone():
+                token, token_hash = create_password_reset_token()
+                cursor.execute("DELETE FROM PASSWORD_RESET_TOKEN WHERE user_id = %s", (user["user_id"],))
+                cursor.execute(
+                    "INSERT INTO PASSWORD_RESET_TOKEN (user_id, token_hash, expires_at) "
+                    "VALUES (%s, %s, %s)",
+                    (user["user_id"], token_hash, datetime.now() + PASSWORD_RESET_TOKEN_TTL),
+                )
+                connection.commit()
+                reset_url = build_password_reset_url(token)
+                try:
+                    send_password_reset_email(user["institutional_email"], user["full_name"], reset_url)
+                except Exception:
+                    app.logger.exception("Password reset email could not be sent")
+                    cursor.execute("DELETE FROM PASSWORD_RESET_TOKEN WHERE token_hash = %s", (token_hash,))
+                    connection.commit()
+        flash(confirmation, "success")
+        return redirect(url_for("forgot_password"))
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Password reset request failed")
+        flash("Password reset is temporarily unavailable. Please try again later.", "error")
+        return redirect(url_for("forgot_password"))
+    finally:
+        close_db(cursor, connection)
+
+
+
+def find_valid_password_reset(cursor, token, lock=False):
+    """Return an active reset row for a token without exposing its stored digest."""
+    if not token or len(token) > 128:
+        return None
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    query = (
+        "SELECT reset.reset_id, reset.user_id, account.role "
+        "FROM PASSWORD_RESET_TOKEN AS reset "
+        "JOIN `USER` AS account ON account.user_id = reset.user_id "
+        "WHERE reset.token_hash = %s AND reset.used_at IS NULL "
+        "AND reset.expires_at > CURRENT_TIMESTAMP"
+    )
+    if lock:
+        query += " FOR UPDATE"
+    cursor.execute(query, (token_hash,))
+    return cursor.fetchone()
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    connection = cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        reset = find_valid_password_reset(cursor, token, lock=request.method == "POST")
+        if not reset:
+            return render_template(
+                "reset_password.html",
+                token_valid=False,
+                error="This reset link is invalid or expired. Request a new one.",
+            ), 410
+        admin_password_policy = reset["role"] == "ADMIN"
+        if request.method == "GET":
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                admin_password_policy=admin_password_policy,
+            )
+
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        if not 8 <= len(password) <= 128:
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                admin_password_policy=admin_password_policy,
+                error="Password must be between 8 and 128 characters.",
+            ), 400
+        if admin_password_policy and not PASSWORD_POLICY.fullmatch(password):
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                admin_password_policy=admin_password_policy,
+                error=(
+                    "Admin passwords must include uppercase and lowercase letters, "
+                    "a number and a special character. Spaces are not allowed."
+                ),
+            ), 400
+        if password != confirm_password:
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                admin_password_policy=admin_password_policy,
+                error="The passwords do not match.",
+            ), 400
+
+        cursor.execute(
+            "UPDATE `USER` SET password_hash = %s WHERE user_id = %s",
+            (generate_password_hash(password), reset["user_id"]),
+        )
+        cursor.execute(
+            "UPDATE PASSWORD_RESET_TOKEN SET used_at = CURRENT_TIMESTAMP "
+            "WHERE user_id = %s AND used_at IS NULL",
+            (reset["user_id"],),
+        )
+        connection.commit()
+        flash("Your password was reset. Sign in with your new password.", "success")
+        return redirect(url_for("login"))
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Password reset failed")
+        return render_template(
+            "reset_password.html",
+            token_valid=False,
+            error="Password reset is temporarily unavailable. Please try again later.",
+        ), 500
+    finally:
+        close_db(cursor, connection)
 
 
 def fetch_reports(role, user_id, search="", status=""):
@@ -436,8 +649,11 @@ def fetch_reports(role, user_id, search="", status=""):
         cursor.execute(
             """SELECT r.report_id, r.title, r.description, r.severity, r.status, r.location,
                       r.created_at, r.updated_at, c.category_name, reporter.full_name AS reporter_name,
-                      worker.full_name AS worker_name, assignment.assignment_id,
-                      assignment.due_at, assignment.assignment_status, assignment.completion_image_path,
+                      worker.full_name AS worker_name,
+                      (SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ')
+                       FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = assignment.worker_id) AS worker_service_skills,
+                      assignment.assignment_id, assignment.due_at, assignment.assignment_status,
+                      assignment.completion_image_path,
                       EXISTS(SELECT 1 FROM ESCALATION_RECORD er WHERE er.report_id = r.report_id AND er.status = 'OPEN') AS is_escalated,
                       (SELECT ri.image_path FROM REPORT_IMAGE ri WHERE ri.report_id = r.report_id
                        ORDER BY ri.image_id LIMIT 1) AS image_path
@@ -494,9 +710,21 @@ def fetch_workers(with_email=False):
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        fields = "user_id, full_name, institutional_email" if with_email else "user_id, full_name"
-        cursor.execute(f"SELECT {fields} FROM `USER` WHERE role = 'WORKER' ORDER BY full_name")
-        return cursor.fetchall()
+        fields = (
+            "staff.user_id, staff.full_name, staff.institutional_email"
+            if with_email
+            else "staff.user_id, staff.full_name"
+        )
+        cursor.execute(
+            f"SELECT {fields}, "
+            "(SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ') "
+            "FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = staff.user_id) AS service_skills "
+            "FROM `USER` AS staff WHERE staff.role = 'WORKER' ORDER BY staff.full_name"
+        )
+        workers = cursor.fetchall()
+        for worker in workers:
+            worker["service_skills"] = worker["service_skills"].split(", ") if worker["service_skills"] else []
+        return workers
     finally:
         close_db(cursor, connection)
 
@@ -571,8 +799,16 @@ def profile():
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT full_name, institutional_email, role, created_at FROM `USER` WHERE user_id = %s", (session["user_id"],))
+        cursor.execute(
+            """SELECT account.full_name, account.institutional_email, account.role, account.created_at,
+                      (SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ')
+                       FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = account.user_id) AS service_skills
+               FROM `USER` AS account WHERE account.user_id = %s""",
+            (session["user_id"],),
+        )
         account = cursor.fetchone()
+        if account:
+            account["service_skills"] = account["service_skills"].split(", ") if account["service_skills"] else []
         return render_template("profile.html", account=account, role=session["role"], page="profile", page_title="My profile")
     except Exception:
         app.logger.exception("Could not load profile")
@@ -649,6 +885,13 @@ def worker_setup():
             "VALUES (%s, %s, %s, 'WORKER')",
             (full_name, email, generate_password_hash(password)),
         )
+        worker_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO WORKER_SERVICE_SKILL (worker_id, service_skill) "
+            "SELECT %s, service_skill FROM WORKER_REGISTRATION_SERVICE_SKILL "
+            "WHERE registration_id = %s",
+            (worker_id, registration["registration_id"]),
+        )
         cursor.execute(
             "DELETE FROM WORKER_REGISTRATION WHERE registration_id = %s",
             (registration["registration_id"],),
@@ -673,8 +916,12 @@ def worker_setup():
 def workers_page():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
+        service_skills = list(dict.fromkeys(request.form.getlist("service_skills")))
         if len(email) > 150 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             flash("Enter a valid worker email address.", "error")
+            return redirect(url_for("workers_page"))
+        if not service_skills or any(skill not in WORKER_SERVICE_SKILLS for skill in service_skills):
+            flash("Select at least one valid service skill for this worker.", "error")
             return redirect(url_for("workers_page"))
 
         connection = cursor = None
@@ -698,8 +945,14 @@ def workers_page():
                 "INSERT INTO WORKER_REGISTRATION (institutional_email, added_by) VALUES (%s, %s)",
                 (email, session["user_id"]),
             )
+            registration_id = cursor.lastrowid
+            cursor.executemany(
+                "INSERT INTO WORKER_REGISTRATION_SERVICE_SKILL (registration_id, service_skill) "
+                "VALUES (%s, %s)",
+                [(registration_id, skill) for skill in service_skills],
+            )
             connection.commit()
-            flash("Worker email added. Ask them to choose Worker → Set Up Account and use this email.", "success")
+            flash("Worker email and service skills added. Ask them to choose Worker → Set Up Account and use this email.", "success")
         except Exception:
             if connection:
                 connection.rollback()
@@ -714,18 +967,29 @@ def workers_page():
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT user_id, full_name, institutional_email, created_at FROM `USER` "
-            "WHERE role = 'WORKER' ORDER BY full_name"
+            "SELECT staff.user_id, staff.full_name, staff.institutional_email, staff.created_at, "
+            "(SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ') "
+            "FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = staff.user_id) AS service_skills "
+            "FROM `USER` AS staff WHERE staff.role = 'WORKER' ORDER BY staff.full_name"
         )
         workers = cursor.fetchall()
+        for worker in workers:
+            worker["service_skills"] = worker["service_skills"].split(", ") if worker["service_skills"] else []
         cursor.execute(
-            "SELECT institutional_email, created_at FROM WORKER_REGISTRATION ORDER BY created_at DESC"
+            "SELECT registration.institutional_email, registration.created_at, "
+            "(SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ') "
+            "FROM WORKER_REGISTRATION_SERVICE_SKILL skill "
+            "WHERE skill.registration_id = registration.registration_id) AS service_skills "
+            "FROM WORKER_REGISTRATION AS registration ORDER BY registration.created_at DESC"
         )
         pending_workers = cursor.fetchall()
+        for pending in pending_workers:
+            pending["service_skills"] = pending["service_skills"].split(", ") if pending["service_skills"] else []
         return render_template(
             "workers.html",
             workers=workers,
             pending_workers=pending_workers,
+            worker_service_skills=WORKER_SERVICE_SKILLS,
             role=session["role"],
             page="workers",
             page_title="Campus workers",

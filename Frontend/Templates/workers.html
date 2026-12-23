@@ -6,7 +6,6 @@
         <h1>Campus workers</h1>
         <p class="page-intro">Manage worker access and keep the people handling campus reports easy to find.</p>
     </div>
-    <button class="button button-primary worker-add-link" type="button" data-worker-dialog-open aria-haspopup="dialog" aria-controls="worker-dialog"><span aria-hidden="true">＋</span> Add worker</button>
 </section>
 
 <div class="worker-management-layout">
@@ -27,11 +26,11 @@
         <div class="report-table-wrap">
             <table class="report-table workers-table" id="worker-roster-table">
                 <thead>
-                    <tr><th>Worker</th><th>Institutional email</th><th>Account created</th><th>Worker access</th></tr>
+                    <tr><th>Worker</th><th>Institutional email</th><th>Service skills</th><th>Account created</th><th>Worker access</th></tr>
                 </thead>
                 <tbody>
                     {% for worker in workers %}
-                    <tr data-worker-row data-search="{{ worker.full_name }} {{ worker.institutional_email }}">
+                    <tr data-worker-row data-search="{{ worker.full_name }} {{ worker.institutional_email }} {{ worker.service_skills|join(' ') }}">
                         <td>
                             <span class="worker-name-cell">
                                 <span aria-hidden="true">{{ worker.full_name[:1]|upper }}</span>
@@ -39,6 +38,15 @@
                             </span>
                         </td>
                         <td>{{ worker.institutional_email }}</td>
+                        <td>
+                            <div class="worker-skill-tags">
+                                {% for skill in worker.service_skills %}
+                                <span>{{ skill }}</span>
+                                {% else %}
+                                <span class="worker-skill-unset">Not set</span>
+                                {% endfor %}
+                            </div>
+                        </td>
                         <td>{{ worker.created_at.strftime('%d %b %Y') if worker.created_at else '—' }}</td>
                         <td><span class="worker-access-pill">Account ready</span></td>
                     </tr>
@@ -60,7 +68,7 @@
         <section class="panel worker-invite-panel">
             <p class="eyebrow">WORKER ACCESS</p>
             <h2>Add a campus worker</h2>
-            <p class="worker-panel-copy">Approve the email they will use to create their worker account.</p>
+            <p class="worker-panel-copy">Approve their email and choose the service areas they can handle.</p>
             <button class="button button-primary worker-invite-open" type="button" data-worker-dialog-open aria-haspopup="dialog" aria-controls="worker-dialog">Open worker form <span aria-hidden="true">→</span></button>
             </section>
 
@@ -79,6 +87,7 @@
                     <span class="pending-worker-details">
                         <strong>{{ pending.institutional_email }}</strong>
                         <small>Added {{ pending.created_at.strftime('%d %b %Y') if pending.created_at else 'date unavailable' }}</small>
+                        <small>Service skills: {{ pending.service_skills|join(', ') if pending.service_skills else 'Not set' }}</small>
                     </span>
                     <span class="pending-worker-status">Waiting</span>
                 </li>
@@ -102,12 +111,25 @@
             </div>
             <button class="worker-dialog-close" type="button" data-worker-dialog-close aria-label="Close add worker form">×</button>
         </div>
-        <p class="worker-panel-copy" id="worker-dialog-help">The worker must register with this exact email before they can sign in.</p>
+        <p class="worker-panel-copy" id="worker-dialog-help">The worker must register with this exact email before they can sign in. Choose one or more service areas for their account.</p>
         <form method="post" class="worker-invite-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="worker-email">Institutional email
                 <input type="email" id="worker-email" name="email" maxlength="150" autocomplete="email" placeholder="name@university.edu" required>
             </label>
+            <fieldset class="worker-skill-fieldset" id="worker-skill-fieldset" aria-describedby="worker-skill-help worker-skill-error" aria-required="true" aria-invalid="false">
+                <legend>Service skills <span>Choose one or more</span></legend>
+                <p class="worker-skill-help" id="worker-skill-help">Select the types of campus work this person can take.</p>
+                <div class="worker-skill-options">
+                    {% for skill in worker_service_skills %}
+                    <label class="worker-skill-option">
+                        <input type="checkbox" name="service_skills" value="{{ skill }}">
+                        <span>{{ skill }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <p class="worker-skill-error" id="worker-skill-error" role="alert" hidden></p>
+            </fieldset>
             <button class="button button-primary" type="submit">Add worker email <span aria-hidden="true">→</span></button>
         </form>
     </div>
@@ -119,6 +141,33 @@
     const openButtons = document.querySelectorAll("[data-worker-dialog-open]");
     const closeButton = document.querySelector("[data-worker-dialog-close]");
     const emailInput = document.getElementById("worker-email");
+    const skillInputs = Array.from(document.querySelectorAll('input[name="service_skills"]'));
+    const skillFieldset = document.getElementById("worker-skill-fieldset");
+    const skillError = document.getElementById("worker-skill-error");
+    const inviteForm = document.querySelector(".worker-invite-form");
+
+    const validateServiceSkills = () => {
+        const hasSelection = skillInputs.some((input) => input.checked);
+        skillFieldset.setAttribute("aria-invalid", String(!hasSelection));
+        skillError.hidden = hasSelection;
+        skillError.textContent = hasSelection ? "" : "Select at least one service skill.";
+        return hasSelection;
+    };
+
+    skillInputs.forEach((input) => {
+        input.addEventListener("change", () => {
+            if (!skillError.hidden || skillInputs.some((option) => option.checked)) {
+                validateServiceSkills();
+            }
+        });
+    });
+
+    inviteForm?.addEventListener("submit", (event) => {
+        if (!validateServiceSkills()) {
+            event.preventDefault();
+            skillInputs[0]?.focus();
+        }
+    });
 
     openButtons.forEach((button) => {
         button.addEventListener("click", () => {

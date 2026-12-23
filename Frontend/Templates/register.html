@@ -435,10 +435,6 @@ function clearError(input, errorId) {
 }
 
 
-// PASSWORD VALIDATION PATTERN
-
-const passwordPattern =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$/;
 
 
 // FIELD VALIDATION FUNCTIONS
@@ -517,22 +513,18 @@ function validatePassword() {
     const password = passwordInput.value;
 
     if (password === "") {
-
         showError(passwordInput, "passwordError", "Password is required.");
         return false;
-
     }
 
-    if (!passwordPattern.test(password)) {
-
-        showError(
-            passwordInput,
-            "passwordError",
-            "Password must contain uppercase, lowercase, number and special character. Minimum 8 characters."
-        );
-
+    if (password.length < 8) {
+        showError(passwordInput, "passwordError", "Password must be at least 8 characters.");
         return false;
+    }
 
+    if (password.length > 128) {
+        showError(passwordInput, "passwordError", "Password cannot exceed 128 characters.");
+        return false;
     }
 
     clearError(passwordInput, "passwordError");

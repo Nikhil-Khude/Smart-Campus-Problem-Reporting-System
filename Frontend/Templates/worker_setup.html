@@ -102,9 +102,6 @@ const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const confirmInput = document.getElementById("confirm_password");
 
-const workerPasswordPattern =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,128}$/;
-
 function showWorkerError(input, errorId, message) {
     const errorElement = document.getElementById(errorId);
     const passwordWrapper = input.type === "password"
@@ -151,8 +148,10 @@ function validateWorkerEmail() {
 function validateWorkerPassword() {
     let message = "";
     if (!passwordInput.value) message = "Password is required.";
-    else if (!workerPasswordPattern.test(passwordInput.value)) {
-        message = "Password must contain uppercase, lowercase, number and special character. Minimum 8 characters.";
+    else if (passwordInput.value.length < 8) {
+        message = "Password must be at least 8 characters.";
+    } else if (passwordInput.value.length > 128) {
+        message = "Password cannot exceed 128 characters.";
     }
     return showWorkerError(passwordInput, "passwordError", message);
 }
