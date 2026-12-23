@@ -1561,14 +1561,18 @@ body.app-body {
 
 
 
-/* REFERENCE-MATCHED LAYERED CURVE FOR ALL AUTHENTICATION PAGES */
+/* =========================================
+   CURVED AUTHENTICATION PAGE DESIGN
+========================================= */
+
 .auth-page {
     position: relative;
     grid-template-columns: 51% 49%;
     isolation: isolate;
+    overflow: hidden;
 }
 
-/* Keep the campus image panel beneath the curved white edge. */
+/* Left campus image section */
 .auth-brand {
     position: relative;
     z-index: 0;
@@ -1580,7 +1584,7 @@ body.app-body {
     z-index: 2;
 }
 
-/* The panel itself is transparent so the two curved layers can overlap it. */
+/* Right form section */
 .auth-panel {
     position: relative;
     z-index: 1;
@@ -1590,68 +1594,48 @@ body.app-body {
     background: transparent;
 }
 
-/* Soft lavender outer ribbon. Its changing inset makes the sweeping curve. */
+/* Purple curved background */
 .auth-panel::before {
     content: "";
     position: absolute;
     z-index: 0;
+
     top: -1px;
     bottom: -1px;
     left: -190px;
     width: calc(100% + 190px);
-    background: linear-gradient(155deg, #e8ddff 0%, #c9a8ff 48%, #a77af0 100%);
-    clip-path: polygon(
-        29% 0%,
-        25% 8%,
-        21% 16%,
-        18% 24%,
-        16% 32%,
-        15% 40%,
-        15% 48%,
-        16% 56%,
-        18% 64%,
-        20% 72%,
-        23% 80%,
-        26% 88%,
-        29% 96%,
-        31% 100%,
-        100% 100%,
-        100% 0%
+
+    background: linear-gradient(
+        155deg,
+        #e8ddff 0%,
+        #c9a8ff 48%,
+        #a77af0 100%
     );
+
+    clip-path: ellipse(100% 100% at 100% 50%);
+
     pointer-events: none;
 }
 
-/* White inner sweep: narrowest at the middle, opening toward both ends. */
+/* White curved foreground */
 .auth-panel::after {
     content: "";
     position: absolute;
     z-index: 1;
+
     top: -1px;
     bottom: -1px;
-    left: -170px;
-    width: calc(100% + 170px);
+    left: -165px;
+    width: calc(100% + 165px);
+
     background: #fffdfa;
-    clip-path: polygon(
-        31% 0%,
-        27% 8%,
-        23% 16%,
-        20% 24%,
-        18% 32%,
-        17% 40%,
-        17% 48%,
-        18% 56%,
-        20% 64%,
-        22% 72%,
-        25% 80%,
-        28% 88%,
-        31% 96%,
-        33% 100%,
-        100% 100%,
-        100% 0%
-    );
+
+    clip-path: ellipse(100% 100% at 100% 50%);
+
     pointer-events: none;
 }
 
+/* Keep form content above the curves */
 .auth-panel .auth-form-wrap {
     position: relative;
     z-index: 2;
@@ -1661,7 +1645,7 @@ body.app-body {
     text-align: center;
 }
 
-/* Keep the cap visible and slightly larger above the welcome heading. */
+/* Graduation cap above Welcome Back */
 .auth-welcome-cap {
     display: flex;
     justify-content: center;
@@ -1678,7 +1662,9 @@ body.app-body {
     max-height: 36px;
 }
 
+/* Medium screens */
 @media (max-width: 1000px) and (min-width: 851px) {
+
     .auth-page {
         grid-template-columns: 49% 51%;
     }
@@ -1689,13 +1675,14 @@ body.app-body {
     }
 
     .auth-panel::after {
-        left: -132px;
-        width: calc(100% + 132px);
+        left: -130px;
+        width: calc(100% + 130px);
     }
 }
 
-/* On mobile the panels stack; remove the vertical sweep and keep a soft join. */
+/* Mobile screens */
 @media (max-width: 850px) {
+
     .auth-page {
         grid-template-columns: 1fr;
         grid-template-rows: auto 1fr;
