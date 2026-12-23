@@ -1561,7 +1561,11 @@ body.app-body {
 
 
 
-/* MODERN CURVED AUTHENTICATION SPLIT */
+/* ========================================
+   MODERN CURVED AUTHENTICATION SPLIT
+   Shared by login, registration, forgot password,
+   and worker account setup pages.
+======================================== */
 
 .auth-page {
     position: relative;
@@ -1579,23 +1583,23 @@ body.app-body {
     overflow: hidden;
 }
 
-/* Curved boundary between branding and login panel */
-.auth-brand::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    top: -10%;
-    right: -125px;
-    width: 250px;
-    height: 120%;
-    background: #fffdfa;
-    border-radius: 50%;
-    pointer-events: none;
-}
-
 .auth-brand .brand-content {
     position: relative;
     z-index: 2;
+}
+
+/* White curved divider extending into the purple branding panel. */
+.auth-brand::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    top: -15%;
+    right: -150px;
+    width: 300px;
+    height: 130%;
+    background: #fffdfa;
+    border-radius: 50%;
+    pointer-events: none;
 }
 
 .auth-panel {
@@ -1621,7 +1625,7 @@ body.app-body {
     text-align: center;
 }
 
-/* Graduation cap above welcome heading */
+/* Keep the graduation cap visible above the welcome heading. */
 .auth-welcome-cap {
     display: flex;
     justify-content: center;
@@ -1638,9 +1642,15 @@ body.app-body {
     max-height: 36px;
 }
 
+/* Medium desktop */
 @media (max-width: 1100px) and (min-width: 851px) {
     .auth-page {
         grid-template-columns: minmax(0, 48%) minmax(0, 52%);
+    }
+
+    .auth-brand::after {
+        right: -125px;
+        width: 250px;
     }
 
     .auth-panel .auth-form-wrap {
@@ -1648,6 +1658,7 @@ body.app-body {
     }
 }
 
+/* Mobile: stack the panels and remove the desktop divider. */
 @media (max-width: 850px) {
     .auth-page {
         grid-template-columns: minmax(0, 1fr);
@@ -1660,94 +1671,6 @@ body.app-body {
 
     .auth-brand::after {
         display: none;
-    }
-
-    .auth-panel {
-        overflow: hidden auto;
-        background: #fffdfa;
-    }
-}
-
-
-.auth-brand {
-    position: relative;
-    z-index: 1;
-    min-width: 0;
-    overflow: hidden;
-}
-
-.auth-brand .brand-content {
-    position: relative;
-    z-index: 2;
-}
-
-.auth-brand::after {
-    content: none;
-}
-
-.auth-panel {
-    position: relative;
-    z-index: 1;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 30px clamp(18px, 3vw, 45px);
-    overflow-x: hidden;
-    overflow-y: auto;
-    background: #fffdfa;
-}
-
-.auth-panel::before,
-.auth-panel::after {
-    content: none;
-}
-
-.auth-panel .auth-form-wrap {
-    position: relative;
-    z-index: 2;
-    width: min(100%, 440px);
-    min-width: 0;
-    margin-inline: auto;
-}
-
-.auth-panel .welcome-text {
-    text-align: center;
-}
-
-/* Keep the graduation cap visible and slightly larger above the heading. */
-.auth-welcome-cap {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0 auto 9px;
-    line-height: 0;
-}
-
-.auth-welcome-cap svg {
-    display: block;
-    width: 44px;
-    height: 36px;
-    max-width: 44px;
-    max-height: 36px;
-}
-
-@media (max-width: 1100px) and (min-width: 851px) {
-    .auth-page {
-        grid-template-columns: minmax(0, 48%) minmax(0, 52%);
-    }
-
-    .auth-panel .auth-form-wrap {
-        max-width: 410px;
-    }
-}
-
-@media (max-width: 850px) {
-    .auth-page {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-    }
-
-    .auth-brand {
-        overflow: hidden;
     }
 
     .auth-panel {
