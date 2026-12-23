@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Campus | {{ page_title or 'Campus services' }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+</head>
+<body class="app-body">
+<div class="app-layout">
+    <aside class="app-sidebar">
+        <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+    <img src="{{ url_for('static', filename='Images/smart-campus-logo.png') }}"
+         alt="Smart Campus Logo"
+         class="sidebar-logo">
+    <span>Smart Campus<small>ISSUE REPORTING</small></span>
+</a>
+        <div class="sidebar-profile">
+            <div class="sidebar-avatar">{{ (session.get('full_name', 'SC')[:1])|upper }}</div>
+            <div><strong>{{ session.get('full_name', 'Campus user') }}</strong><span>{{ {'STUDENT':'Student', 'ADMIN':'Administrator', 'WORKER':'Campus worker'}.get(role, role|title) }}</span></div>
+        </div>
+        <p class="sidebar-label">WORKSPACE</p>
+        <nav class="sidebar-nav" aria-label="Main navigation">
+            {% if role == 'STUDENT' %}
+                <a class="nav-link {{ 'is-active' if page == 'overview' else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span>Overview</a>
+                <a class="nav-link {{ 'is-active' if page == 'new-report' else '' }}" href="{{ url_for('new_report') }}"><span class="nav-icon">＋</span>Report an issue</a>
+                <a class="nav-link {{ 'is-active' if page == 'reports' else '' }}" href="{{ url_for('report_center') }}"><span class="nav-icon">▤</span>My reports</a>
+            {% elif role == 'ADMIN' %}
+                <a class="nav-link {{ 'is-active' if page == 'overview' else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span>Overview</a>
+                <a class="nav-link {{ 'is-active' if page == 'reports' else '' }}" href="{{ url_for('report_center') }}"><span class="nav-icon">▤</span>All reports</a>
+                <a class="nav-link {{ 'is-active' if page == 'progress' else '' }}" href="{{ url_for('report_center', status='IN_PROGRESS') }}"><span class="nav-icon">◷</span>Progress monitor</a>
+                <a class="nav-link {{ 'is-active' if page == 'workers' else '' }}" href="{{ url_for('workers_page') }}"><span class="nav-icon">♙</span>Workers</a>
+            {% else %}
+                <a class="nav-link {{ 'is-active' if page == 'overview' else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span>Overview</a>
+                <a class="nav-link {{ 'is-active' if page == 'reports' else '' }}" href="{{ url_for('report_center') }}"><span class="nav-icon">▤</span>My tasks</a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-bottom">
+            <a class="nav-link {{ 'is-active' if page == 'notifications' else '' }}" href="{{ url_for('notifications') }}"><span class="nav-icon">♧</span>Notifications</a>
+            <a class="nav-link {{ 'is-active' if page == 'profile' else '' }}" href="{{ url_for('profile') }}"><span class="nav-icon">◉</span>My profile</a>
+            <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-link signout-link" type="submit"><span class="nav-icon">↗</span>Sign out</button></form>
+        </div>
+    </aside>
+    <main class="app-main">
+        <header class="app-topbar">
+            <div class="topbar-crumb"><span>Campus services</span><b>/</b><strong>{{ page_title or 'Overview' }}</strong></div>
+            <div class="topbar-actions">
+                <a class="icon-button notification-button" href="{{ url_for('notifications') }}" aria-label="Notifications"><span>♧</span></a>
+                <a class="topbar-user" href="{{ url_for('profile') }}"><span class="topbar-avatar">{{ (session.get('full_name', 'SC')[:1])|upper }}</span><span>{{ session.get('full_name', 'Campus user') }}</span></a>
+            </div>
+        </header>
+        <div class="app-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}<div class="notice {{ category }}-notice">{{ message }}</div>{% endfor %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+</body>
+</html>
+

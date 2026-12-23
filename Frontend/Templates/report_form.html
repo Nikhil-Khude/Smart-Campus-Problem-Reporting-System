@@ -1,0 +1,619 @@
+
+{% extends 'app_base.html' %}
+{% block content %}
+
+<section class="page-heading form-page-heading">
+    <div>
+        <p class="eyebrow">STUDENT PORTAL</p>
+        <h1>Report an issue</h1>
+        <p class="page-intro">Tell us what happened. A clear report helps the right team act sooner.</p>
+    </div>
+</section>
+
+{% if error %}
+<div class="notice error-notice">{{ error }}</div>
+{% endif %}
+
+<div class="report-form-layout">
+
+    <section class="panel report-form-panel">
+
+        <div class="form-panel-heading">
+            <div>
+                <span class="form-step">01</span>
+                <div>
+                    <h2>Issue details</h2>
+                    <p>Fields marked <span class="required">*</span> are required.</p>
+                </div>
+            </div>
+            <span class="form-estimate">About 2 minutes</span>
+        </div>
+
+        <form id="reportForm"
+              method="POST"
+              action="{{ url_for('new_report') }}"
+              enctype="multipart/form-data"
+              class="report-form figma-report-form"
+              novalidate>
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Report Title -->
+            <label>
+                Report title <span class="required">*</span>
+
+                <input type="text"
+                       name="title"
+                       maxlength="150"
+                       minlength="5"
+                       placeholder="e.g. Water leaking near the library entrance"
+                       required>
+
+                <small class="field-error" id="titleError"></small>
+            </label>
+
+            <!-- Category and Priority -->
+            <div class="form-row">
+
+                <label>
+                    Category <span class="required">*</span>
+
+                    <select name="category_id" required>
+                        <option value="">Choose a category</option>
+
+                        {% for category in categories %}
+                        <option value="{{ category.category_id }}">
+                            {{ category.category_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <small class="field-error" id="categoryError"></small>
+                </label>
+
+                <label>
+                    Priority <span class="required">*</span>
+
+                    <select name="severity" required>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Normal</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Urgent</option>
+                    </select>
+
+                    <small class="field-error" id="severityError"></small>
+                </label>
+
+            </div>
+
+            <!-- Building -->
+            <label>
+                Building <span class="required">*</span>
+
+                <select name="building" required>
+                    <option value="">Select a building</option>
+                    <option>Arts Building</option>
+                    <option>Main Library</option>
+                    <option>Science Centre</option>
+                    <option>Student Union</option>
+                    <option>West Hall</option>
+                </select>
+
+                <small class="field-error" id="buildingError"></small>
+            </label>
+
+            <!-- Specific Location -->
+            <label>
+                Specific location <span class="required">*</span>
+
+                <input type="text"
+                       name="location"
+                       maxlength="100"
+                       placeholder="Floor, room, entrance or nearby landmark"
+                       required>
+
+                <small class="field-error" id="locationError"></small>
+            </label>
+
+            <!-- Description -->
+            <label>
+                Description <span class="required">*</span>
+
+                <textarea name="description"
+                          rows="6"
+                          minlength="20"
+                          maxlength="3000"
+                          placeholder="Describe what is happening and anything the team should know to find it."
+                          required></textarea>
+
+                <small class="field-error" id="descriptionError"></small>
+
+                <small>
+                    At least 20 characters. Include details that will help the campus team locate the issue.
+                </small>
+            </label>
+
+            <!-- Case Photo -->
+            <label>
+                Case photo <span class="required">*</span>
+
+                <input type="file"
+                       name="image"
+                       accept="image/png,image/jpeg,image/webp"
+                       required>
+
+                <small class="field-error" id="imageError"></small>
+
+                <small>JPG, PNG or WebP · up to 10 MB</small>
+            </label>
+
+            <!-- Urgent Safety -->
+            <label class="urgent-check">
+                <input type="checkbox" name="urgent_safety" value="yes">
+
+                <span>
+                    <strong>This issue may pose an immediate safety risk</strong>
+                    <small>For immediate danger, contact campus emergency services directly.</small>
+                </span>
+            </label>
+
+            <!-- Buttons -->
+            <div class="form-actions">
+
+                <button class="button button-light"
+                        type="button"
+                        id="saveDraft">
+                    Save for later
+                </button>
+
+                <button class="button button-primary" type="submit">
+                    Submit report <span>→</span>
+                </button>
+
+            </div>
+
+            <p class="draft-message" id="draftMessage" role="status"></p>
+
+        </form>
+
+    </section>
+
+    <!-- Guidance Section -->
+    <aside class="form-guidance">
+
+        <div class="guidance-top">
+            <span class="guidance-icon">✦</span>
+            <p class="eyebrow">HELP US HELP YOU</p>
+            <h2>What makes a useful report?</h2>
+            <p>Small details can make a big difference to the team responding.</p>
+        </div>
+
+        <ul class="guidance-list">
+
+            <li>
+                <span>01</span>
+                <div>
+                    <strong>Be specific</strong>
+                    <p>Add a room number, floor or nearby landmark.</p>
+                </div>
+            </li>
+
+            <li>
+                <span>02</span>
+                <div>
+                    <strong>Describe the impact</strong>
+                    <p>Tell us how the issue affects people using the space.</p>
+                </div>
+            </li>
+
+            <li>
+                <span>03</span>
+                <div>
+                    <strong>Add a clear photo</strong>
+                    <p>A photo helps the right team understand what to bring.</p>
+                </div>
+            </li>
+
+        </ul>
+
+        <div class="emergency-note">
+            <span>!</span>
+            <p>
+                <strong>Immediate danger?</strong><br>
+                Contact campus emergency services instead of waiting for a report response.
+            </p>
+        </div>
+
+    </aside>
+
+</div>
+
+
+<script>
+
+(() => {
+
+    const form = document.getElementById('reportForm');
+
+    const key = 'smart-campus-report-draft';
+
+    const message = document.getElementById('draftMessage');
+
+    const fields = [
+        'title',
+        'category_id',
+        'severity',
+        'building',
+        'location',
+        'description',
+        'image'
+    ];
+
+    // ERROR FUNCTIONS
+
+    function showError(input, errorElement, text) {
+
+        if (input) {
+            input.classList.add('invalid');
+            input.setAttribute('aria-invalid', 'true');
+        }
+
+        errorElement.textContent = text;
+        errorElement.classList.add('show');
+
+    }
+
+
+    function clearError(input, errorElement) {
+
+        if (input) {
+            input.classList.remove('invalid');
+            input.removeAttribute('aria-invalid');
+        }
+
+        errorElement.textContent = '';
+        errorElement.classList.remove('show');
+
+    }
+
+
+    // TITLE VALIDATION
+
+    function validateTitle() {
+
+        const input = form.elements['title'];
+        const error = document.getElementById('titleError');
+
+        const value = input.value.trim();
+
+        if (value === '') {
+
+            showError(input, error, 'Report title is required.');
+
+            return false;
+        }
+
+        if (value.length < 5 || value.length > 150) {
+
+            showError(
+                input,
+                error,
+                'Title must contain 5 to 150 characters.'
+            );
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // CATEGORY VALIDATION
+
+    function validateCategory() {
+
+        const input = form.elements['category_id'];
+        const error = document.getElementById('categoryError');
+
+        if (input.value === '') {
+
+            showError(input, error, 'Please select a category.');
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // PRIORITY VALIDATION
+
+    function validateSeverity() {
+
+        const input = form.elements['severity'];
+        const error = document.getElementById('severityError');
+
+        if (input.value === '') {
+
+            showError(input, error, 'Please select a priority.');
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // BUILDING VALIDATION
+
+    function validateBuilding() {
+
+        const input = form.elements['building'];
+        const error = document.getElementById('buildingError');
+
+        if (input.value.trim() === '') {
+
+            showError(input, error, 'Please select a building.');
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // LOCATION VALIDATION
+
+    function validateLocation() {
+
+        const input = form.elements['location'];
+        const error = document.getElementById('locationError');
+
+        const value = input.value.trim();
+
+        if (value === '') {
+
+            showError(input, error, 'Specific location is required.');
+
+            return false;
+        }
+
+        if (value.length > 100) {
+
+            showError(
+                input,
+                error,
+                'Location cannot exceed 100 characters.'
+            );
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // DESCRIPTION VALIDATION
+
+    function validateDescription() {
+
+        const input = form.elements['description'];
+        const error = document.getElementById('descriptionError');
+
+        const value = input.value.trim();
+
+        if (value === '') {
+
+            showError(input, error, 'Description is required.');
+
+            return false;
+        }
+
+        if (value.length < 20 || value.length > 3000) {
+
+            showError(
+                input,
+                error,
+                'Description must contain 20 to 3000 characters.'
+            );
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // IMAGE VALIDATION
+
+    function validateImage() {
+
+        const input = form.elements['image'];
+        const error = document.getElementById('imageError');
+
+        const file = input.files[0];
+
+        if (!file) {
+
+            showError(input, error, 'Please upload a case photo.');
+
+            return false;
+        }
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+
+            showError(
+                input,
+                error,
+                'Only JPG, PNG and WebP files are allowed.'
+            );
+
+            return false;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+
+            showError(
+                input,
+                error,
+                'File size must not exceed 10 MB.'
+            );
+
+            return false;
+        }
+
+        clearError(input, error);
+
+        return true;
+
+    }
+
+
+    // LIVE VALIDATION
+
+    const validators = {
+        title: validateTitle,
+        category_id: validateCategory,
+        severity: validateSeverity,
+        building: validateBuilding,
+        location: validateLocation,
+        description: validateDescription,
+        image: validateImage
+    };
+
+
+    fields.forEach(name => {
+
+        const input = form.elements[name];
+
+        input.addEventListener('input', validators[name]);
+
+        input.addEventListener('change', validators[name]);
+
+        input.addEventListener('blur', validators[name]);
+
+    });
+
+
+    // RESTORE SAVED DRAFT
+
+    try {
+
+        const draft = JSON.parse(
+            localStorage.getItem(key) || '{}'
+        );
+
+        fields.forEach(name => {
+
+            if (
+                name !== 'image' &&
+                draft[name] &&
+                form.elements[name]
+            ) {
+
+                form.elements[name].value = draft[name];
+
+            }
+
+        });
+
+    } catch (_) {}
+
+
+    // SAVE DRAFT
+
+    document.getElementById('saveDraft').addEventListener(
+        'click',
+        () => {
+
+            const draft = {};
+
+            fields.forEach(name => {
+
+                if (name !== 'image') {
+
+                    draft[name] = form.elements[name].value;
+
+                }
+
+            });
+
+            localStorage.setItem(key, JSON.stringify(draft));
+
+            message.textContent =
+                'Draft saved on this device. Your photo will need to be selected when you return.';
+
+        }
+    );
+
+
+    // FORM SUBMISSION VALIDATION
+
+    form.addEventListener('submit', function(event) {
+
+        const validationResults = [
+            validateTitle(),
+            validateCategory(),
+            validateSeverity(),
+            validateBuilding(),
+            validateLocation(),
+            validateDescription(),
+            validateImage()
+        ];
+
+        const isValid = validationResults.every(Boolean);
+
+        if (!isValid) {
+
+            event.preventDefault();
+
+            const firstInvalid = form.querySelector('.invalid');
+
+            if (firstInvalid) {
+
+                firstInvalid.focus();
+
+                firstInvalid.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+
+            }
+
+            return;
+
+        }
+
+        localStorage.removeItem(key);
+
+    });
+
+})();
+
+</script>
+
+{% endblock %}

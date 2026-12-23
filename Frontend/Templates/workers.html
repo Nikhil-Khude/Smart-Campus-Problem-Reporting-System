@@ -1,0 +1,205 @@
+{% extends 'app_base.html' %}
+{% block content %}
+<section class="page-heading worker-page-heading">
+    <div>
+        <p class="eyebrow">ADMINISTRATOR ROSTER</p>
+        <h1>Campus workers</h1>
+        <p class="page-intro">Manage worker access and keep the people handling campus reports easy to find.</p>
+    </div>
+</section>
+
+<div class="worker-management-layout">
+    <section class="panel worker-roster-panel">
+        <div class="panel-heading workers-heading">
+            <div>
+                <p class="eyebrow">WORKER ROSTER</p>
+                <h2>{{ workers|length }} {{ 'worker' if workers|length == 1 else 'workers' }}</h2>
+            </div>
+            <span class="roster-note">Approved accounts</span>
+        </div>
+
+        {% if workers %}
+        <label class="worker-search-field" for="worker-roster-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="worker-roster-search" type="search" placeholder="Search by name or email" autocomplete="off" aria-controls="worker-roster-table">
+        </label>
+        <div class="report-table-wrap">
+            <table class="report-table workers-table" id="worker-roster-table">
+                <thead>
+                    <tr><th>Worker</th><th>Institutional email</th><th>Service skills</th><th>Account created</th><th>Worker access</th></tr>
+                </thead>
+                <tbody>
+                    {% for worker in workers %}
+                    <tr data-worker-row data-search="{{ worker.full_name }} {{ worker.institutional_email }} {{ worker.service_skills|join(' ') }}">
+                        <td>
+                            <span class="worker-name-cell">
+                                <span aria-hidden="true">{{ worker.full_name[:1]|upper }}</span>
+                                <strong>{{ worker.full_name }}</strong>
+                            </span>
+                        </td>
+                        <td>{{ worker.institutional_email }}</td>
+                        <td>
+                            <div class="worker-skill-tags">
+                                {% for skill in worker.service_skills %}
+                                <span>{{ skill }}</span>
+                                {% else %}
+                                <span class="worker-skill-unset">Not set</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td>{{ worker.created_at.strftime('%d %b %Y') if worker.created_at else '—' }}</td>
+                        <td><span class="worker-access-pill">Account ready</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="worker-search-empty" id="worker-search-empty" hidden>No workers match that search.</p>
+        {% else %}
+        <div class="panel-empty worker-roster-empty">
+            <span class="empty-icon" aria-hidden="true">♙</span>
+            <h3>No worker accounts yet</h3>
+            <p>Workers will appear here after they register with an email you approved.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <aside class="worker-management-side">
+        <section class="panel worker-invite-panel">
+            <p class="eyebrow">WORKER ACCESS</p>
+            <h2>Add a campus worker</h2>
+            <p class="worker-panel-copy">Approve their email and choose the service areas they can handle.</p>
+            <button class="button button-primary worker-invite-open" type="button" data-worker-dialog-open aria-haspopup="dialog" aria-controls="worker-dialog">Open worker form <span aria-hidden="true">→</span></button>
+            </section>
+
+        <section class="panel pending-workers-panel">
+            <div class="panel-heading workers-heading">
+                <div>
+                    <p class="eyebrow">WAITING FOR SETUP</p>
+                    <h2>{{ pending_workers|length }} {{ 'email' if pending_workers|length == 1 else 'emails' }}</h2>
+                </div>
+            </div>
+            {% if pending_workers %}
+            <ul class="pending-worker-list">
+                {% for pending in pending_workers %}
+                <li>
+                    <span class="pending-worker-mark" aria-hidden="true">✉</span>
+                    <span class="pending-worker-details">
+                        <strong>{{ pending.institutional_email }}</strong>
+                        <small>Added {{ pending.created_at.strftime('%d %b %Y') if pending.created_at else 'date unavailable' }}</small>
+                        <small>Service skills: {{ pending.service_skills|join(', ') if pending.service_skills else 'Not set' }}</small>
+                    </span>
+                    <span class="pending-worker-status">Waiting</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="pending-worker-empty">
+                <p>No approved emails are waiting for setup.</p>
+            </div>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+
+<dialog class="worker-dialog" id="worker-dialog" aria-labelledby="worker-dialog-title" aria-describedby="worker-dialog-help">
+    <div class="worker-dialog-card">
+        <div class="worker-dialog-heading">
+            <div>
+                <p class="eyebrow">WORKER ACCESS</p>
+                <h2 id="worker-dialog-title">Approve a worker email</h2>
+            </div>
+            <button class="worker-dialog-close" type="button" data-worker-dialog-close aria-label="Close add worker form">×</button>
+        </div>
+        <p class="worker-panel-copy" id="worker-dialog-help">The worker must register with this exact email before they can sign in. Choose one or more service areas for their account.</p>
+        <form method="post" class="worker-invite-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="worker-email">Institutional email
+                <input type="email" id="worker-email" name="email" maxlength="150" autocomplete="email" placeholder="name@university.edu" required>
+            </label>
+            <fieldset class="worker-skill-fieldset" id="worker-skill-fieldset" aria-describedby="worker-skill-help worker-skill-error" aria-required="true" aria-invalid="false">
+                <legend>Service skills <span>Choose one or more</span></legend>
+                <p class="worker-skill-help" id="worker-skill-help">Select the types of campus work this person can take.</p>
+                <div class="worker-skill-options">
+                    {% for skill in worker_service_skills %}
+                    <label class="worker-skill-option">
+                        <input type="checkbox" name="service_skills" value="{{ skill }}">
+                        <span>{{ skill }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <p class="worker-skill-error" id="worker-skill-error" role="alert" hidden></p>
+            </fieldset>
+            <button class="button button-primary" type="submit">Add worker email <span aria-hidden="true">→</span></button>
+        </form>
+    </div>
+</dialog>
+
+<script>
+(() => {
+    const dialog = document.getElementById("worker-dialog");
+    const openButtons = document.querySelectorAll("[data-worker-dialog-open]");
+    const closeButton = document.querySelector("[data-worker-dialog-close]");
+    const emailInput = document.getElementById("worker-email");
+    const skillInputs = Array.from(document.querySelectorAll('input[name="service_skills"]'));
+    const skillFieldset = document.getElementById("worker-skill-fieldset");
+    const skillError = document.getElementById("worker-skill-error");
+    const inviteForm = document.querySelector(".worker-invite-form");
+
+    const validateServiceSkills = () => {
+        const hasSelection = skillInputs.some((input) => input.checked);
+        skillFieldset.setAttribute("aria-invalid", String(!hasSelection));
+        skillError.hidden = hasSelection;
+        skillError.textContent = hasSelection ? "" : "Select at least one service skill.";
+        return hasSelection;
+    };
+
+    skillInputs.forEach((input) => {
+        input.addEventListener("change", () => {
+            if (!skillError.hidden || skillInputs.some((option) => option.checked)) {
+                validateServiceSkills();
+            }
+        });
+    });
+
+    inviteForm?.addEventListener("submit", (event) => {
+        if (!validateServiceSkills()) {
+            event.preventDefault();
+            skillInputs[0]?.focus();
+        }
+    });
+
+    openButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            if (!dialog || typeof dialog.showModal !== "function") return;
+            dialog.showModal();
+            emailInput?.focus();
+        });
+    });
+
+    closeButton?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+
+    const search = document.getElementById("worker-roster-search");
+    const rows = Array.from(document.querySelectorAll("[data-worker-row]"));
+    const emptyMessage = document.getElementById("worker-search-empty");
+
+    if (!search || rows.length === 0 || !emptyMessage) return;
+
+    search.addEventListener("input", () => {
+        const query = search.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+            const matches = row.dataset.search.toLowerCase().includes(query);
+            row.hidden = !matches;
+            if (matches) visibleCount += 1;
+        });
+
+        emptyMessage.hidden = query.length === 0 || visibleCount > 0;
+    });
+})();
+</script>
+{% endblock %}

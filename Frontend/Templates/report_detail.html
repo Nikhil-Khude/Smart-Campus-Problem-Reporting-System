@@ -1,0 +1,102 @@
+{% extends 'app_base.html' %}
+{% block content %}
+<a class="back-link" href="{{ url_for('report_center') }}">← Back to reports</a>
+<section class="detail-title-row">
+    <div><p class="eyebrow">REPORT #SC-{{ '%04d'|format(report.report_id) }}</p><h1>{{ report.title }}</h1><p class="page-intro">{{ report.location or 'Location not provided' }}</p></div>
+    <span class="status-pill status-{{ report.status|lower|replace('_', '-') }}">{{ report.status|replace('_', ' ')|title }}</span>
+</section>
+<div class="detail-layout">
+    <div class="detail-main-column">
+        <section class="panel detail-panel"><div class="panel-heading"><div><p class="eyebrow">REPORT SUMMARY</p><h2>Issue overview</h2></div><span class="priority-pill priority-{{ report.severity|lower }}">{{ 'Urgent' if report.severity == 'CRITICAL' else report.severity|title }} priority</span></div>
+            <p class="detail-description">{{ report.description }}</p>
+            <div class="detail-facts"><div><span>Category</span><strong>{{ report.category_name }}</strong></div><div><span>Reported</span><strong>{{ report.created_at.strftime('%d %b %Y') if report.created_at else '—' }}</strong></div><div><span>Reported by</span><strong>{{ report.reporter_name }}</strong></div></div>
+            {% if report.image_path %}<div class="detail-photo"><p class="eyebrow">CASE PHOTO</p><a href="{{ url_for('uploaded_file', filename=report.image_path) }}" target="_blank" rel="noopener"><img src="{{ url_for('uploaded_file', filename=report.image_path) }}" alt="Photo attached to this campus report"></a></div>{% endif %}
+            {% if report.completion_image_path %}<div class="detail-photo completion-photo"><p class="eyebrow">COMPLETION PHOTO</p><a href="{{ url_for('uploaded_file', filename=report.completion_image_path) }}" target="_blank" rel="noopener"><img src="{{ url_for('uploaded_file', filename=report.completion_image_path) }}" alt="Photo showing the completed campus repair"></a></div>{% endif %}
+        </section>
+        <section class="panel timeline-panel"><div class="panel-heading"><div><p class="eyebrow">PROGRESS</p><h2>Status timeline</h2></div></div>
+            <ol class="status-timeline">
+                {% for item in history %}
+                <li class="{{ 'timeline-current' if loop.last else 'timeline-done' }}">
+                    <span class="timeline-dot">{{ '•' if loop.last else '✓' }}</span>
+                    <div>
+                        <strong>{{ item.new_status|replace('_', ' ')|title }}</strong>
+                        <small>{{ item.note or 'Status updated' }} · {{ item.changed_at.strftime('%d %b %Y · %H:%M') }}{% if item.changed_by_name %} by {{ item.changed_by_name }}{% endif %}</small>
+                    </div>
+                </li>
+                {% else %}
+                <li class="timeline-current"><span class="timeline-dot">•</span><div><strong>{{ report.status|replace('_', ' ')|title }}</strong><small>Current status · {{ report.updated_at.strftime('%d %b %Y · %H:%M') if report.updated_at else 'Date unavailable' }}</small></div></li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+    <aside class="detail-side-column">
+        <section class="service-card"><p class="eyebrow">SERVICE DETAILS</p><h2>Report information</h2><div class="service-row"><span>Current status</span><strong>{{ report.status|replace('_',' ')|title }}</strong></div><div class="service-row"><span>Assigned team</span><strong>{{ report.worker_name or 'Awaiting assignment' }}</strong></div>{% if role == 'STUDENT' %}<div class="service-row"><span>Worker type</span><strong>{{ report.worker_service_skills or ('Not set' if report.worker_name else 'Awaiting assignment') }}</strong></div>{% endif %}<div class="service-row"><span>Target date</span><strong>{{ report.due_at.strftime('%d %b %Y') if report.due_at else 'To be confirmed' }}</strong></div><div class="service-help"><span>i</span><p>Updates to this report will appear in your notifications.</p></div></section>
+        {% if role == 'ADMIN' %}
+        <section class="panel admin-actions-panel assignment-panel">
+            <p class="eyebrow">ADMIN REVIEW</p>
+            <h2>Manage this report</h2>
+            {% if report.status in ['SUBMITTED','UNDER_REVIEW'] %}
+            <div class="detail-action-row">
+                <form method="post" action="{{ url_for('review_report', report_id=report.report_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button button-primary" name="action" value="review">Mark under review</button>
+                    <button class="button button-danger" name="action" value="reject">Reject report</button>
+                </form>
+            </div>
+            {% endif %}
+            {% if report.status not in ['RESOLVED','REJECTED'] %}
+            <div class="assignment-block">
+                <div class="assignment-heading">
+                    <div><p class="eyebrow">WORKER ASSIGNMENT</p><h3>Assign a campus worker</h3></div>
+                </div>
+                <p class="assignment-copy">Choose the worker responsible for this report and set a target date for the repair.</p>
+                {% if workers %}
+                <form class="detail-assign-form assignment-form" method="post" action="{{ url_for('assign_report', report_id=report.report_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="assigned-worker">Campus worker
+                        <select id="assigned-worker" name="worker_id" required>
+                            <option value="">Select a worker</option>
+                            {% for worker in workers %}
+                            <option value="{{ worker.user_id }}" {% if report.worker_name == worker.full_name %}selected{% endif %}>{{ worker.full_name }} — {{ worker.service_skills|join(', ') if worker.service_skills else 'Service skills not set' }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label for="resolution-target-date">Resolution target date
+                        <input id="resolution-target-date" type="date" name="due_at" min="{{ min_due_date }}" value="{{ report.due_at.strftime('%Y-%m-%d') if report.due_at and report.due_at.strftime('%Y-%m-%d') >= min_due_date else '' }}">
+                    </label>
+                    <button class="button button-primary" type="submit">{{ 'Update assignment' if report.worker_name else 'Assign report' }} <span aria-hidden="true">→</span></button>
+                </form>
+                {% else %}
+                <div class="assignment-empty">
+                    <p>No worker accounts are available to assign yet.</p>
+                    <a href="{{ url_for('workers_page') }}">Add an approved worker email <span aria-hidden="true">→</span></a>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+        {% if role == 'WORKER' and report.assignment_id and report.assignment_status != 'COMPLETED' %}
+        <section class="panel admin-actions-panel worker-task-actions">
+            <p class="eyebrow">TASK UPDATE</p>
+            <h2>Update progress</h2>
+            {% if report.assignment_status == 'ASSIGNED' %}
+            <form method="post" action="{{ url_for('update_assignment_status', assignment_id=report.assignment_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button-primary" name="status" value="IN_PROGRESS">Start work <span aria-hidden="true">→</span></button>
+            </form>
+            {% elif report.assignment_status == 'IN_PROGRESS' %}
+            <form class="worker-completion-form" method="post" enctype="multipart/form-data" action="{{ url_for('update_assignment_status', assignment_id=report.assignment_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="completion-photo">Completion photo <span>(optional)</span>
+                    <input id="completion-photo" type="file" name="completion_photo" accept="image/png,image/jpeg,image/webp">
+                    <small>PNG, JPG or WEBP, up to 10 MB.</small>
+                </label>
+                <button class="button button-primary" name="status" value="COMPLETED">Mark resolved <span aria-hidden="true">→</span></button>
+            </form>
+            {% endif %}
+        </section>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}
