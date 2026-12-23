@@ -13,6 +13,7 @@
         .worker-field-error:empty { display: none; }
         .worker-validation-invalid { border: 1.5px solid #dc2626 !important; outline: none !important; box-shadow: 0 0 0 2px rgba(220,38,38,.08) !important; }
     </style>
+    {% include '_toast_notifications.html' %}
 </head>
 <body>
 <div class="auth-page">
@@ -53,7 +54,7 @@
             </div>
             <form method="post" action="{{ url_for('worker_setup') }}" id="workerSetupForm" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% if error %}<div class="server-message error-message">{{ error }}</div>{% endif %}
+                {% if error %}<div class="server-message error-message" data-app-toast="error" data-toast-title="Please check your details">{{ error }}</div>{% endif %}
                 <div class="form-group">
                     <label for="full_name" class="field-label">Full name</label>
                     <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" minlength="2" maxlength="100" autocomplete="name" required>

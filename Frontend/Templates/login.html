@@ -36,82 +36,8 @@
             background: transparent !important;
         }
 
-        .login-toast-source { display: none; }
-        .login-toast-region {
-            position: fixed;
-            right: 20px;
-            bottom: 20px;
-            z-index: 1000;
-            display: grid;
-            gap: 10px;
-            width: min(370px, calc(100vw - 32px));
-            pointer-events: none;
-        }
-        .login-toast {
-            position: relative;
-            display: grid;
-            grid-template-columns: 34px minmax(0, 1fr) 24px;
-            gap: 11px;
-            align-items: start;
-            padding: 15px 14px 17px;
-            overflow: hidden;
-            border: 1px solid #e9d8de;
-            border-radius: 15px;
-            background: #fff;
-            color: #493647;
-            box-shadow: 0 9px 28px rgba(49, 32, 70, .17);
-            pointer-events: auto;
-            animation: login-toast-in .2s ease-out;
-        }
-        .login-toast-symbol {
-            display: grid;
-            place-items: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            background: #fde9ec;
-            color: #b5364b;
-            font-size: 21px;
-            font-weight: 700;
-        }
-        .login-toast-title { display: block; color: #77273a; font-size: 16px; font-weight: 700; }
-        .login-toast-message { margin: 3px 0 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
-        .login-toast-close {
-            border: 0;
-            padding: 0;
-            background: transparent;
-            color: #76636d;
-            font-size: 22px;
-            line-height: 24px;
-            cursor: pointer;
-        }
-        .login-toast-progress {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 3px;
-            background: #c34d64;
-            transform-origin: left;
-            animation: login-toast-countdown 5s linear forwards;
-        }
-        .login-toast.is-success, .login-toast.is-info { border-color: #d9d3f4; }
-        .login-toast.is-success .login-toast-symbol, .login-toast.is-info .login-toast-symbol { background: #eeeafd; color: #6756d8; }
-        .login-toast.is-success .login-toast-title, .login-toast.is-info .login-toast-title { color: #4e3cb1; }
-        .login-toast.is-success .login-toast-progress, .login-toast.is-info .login-toast-progress { background: #6756d8; }
-        @keyframes login-toast-in {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes login-toast-countdown { to { transform: scaleX(0); } }
-        @media (prefers-reduced-motion: reduce) {
-            .login-toast { animation: none; }
-        }
-        @media (max-width: 480px) {
-            .login-toast-region { right: 16px; bottom: 16px; }
-        }
     </style>
-    <noscript><style>.login-toast-source { display: block; margin-bottom: 12px; color: #77273a; }</style></noscript>
+    {% include '_toast_notifications.html' %}
 </head>
 
 <body>
@@ -168,12 +94,12 @@
 
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for category, message in messages %}
-                    <div class="login-toast-source" data-kind="{{ category }}">{{ message }}</div>
+                    <div class="server-message {{ category }}-message" data-app-toast="{{ category }}" data-toast-title="{{ 'Login unsuccessful' if category == 'error' else '' }}">{{ message }}</div>
                 {% endfor %}
             {% endwith %}
 
             {% if error %}
-                <div class="login-toast-source" data-kind="error">{{ error }}</div>
+                <div class="server-message error-message" data-app-toast="error" data-toast-title="Login unsuccessful">{{ error }}</div>
             {% endif %}
 
             <div class="welcome-text">
@@ -407,56 +333,6 @@
 
 
 <script>
-
-const loginToastRegion = document.createElement("div");
-loginToastRegion.className = "login-toast-region";
-document.body.appendChild(loginToastRegion);
-
-function showLoginToast(message, kind = "error") {
-    const success = kind === "success";
-    const info = !success && kind !== "error" && kind !== "danger";
-    const toast = document.createElement("div");
-    toast.className = "login-toast" + (success ? " is-success" : info ? " is-info" : "");
-    toast.setAttribute("role", success || info ? "status" : "alert");
-
-    const symbol = document.createElement("span");
-    symbol.className = "login-toast-symbol";
-    symbol.setAttribute("aria-hidden", "true");
-    symbol.textContent = success ? "✓" : info ? "i" : "!";
-
-    const copy = document.createElement("div");
-    const title = document.createElement("strong");
-    title.className = "login-toast-title";
-    title.textContent = success ? "Success" : info ? "Notice" : "Login unsuccessful";
-    const body = document.createElement("p");
-    body.className = "login-toast-message";
-    body.textContent = message;
-    copy.append(title, body);
-
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "login-toast-close";
-    close.setAttribute("aria-label", "Close notification");
-    close.textContent = "×";
-
-    const progress = document.createElement("span");
-    progress.className = "login-toast-progress";
-    progress.setAttribute("aria-hidden", "true");
-    toast.append(symbol, copy, close, progress);
-    loginToastRegion.appendChild(toast);
-    const timer = window.setTimeout(() => toast.remove(), 5000);
-    close.addEventListener("click", () => {
-        window.clearTimeout(timer);
-        toast.remove();
-    });
-}
-
-document.querySelectorAll(".login-toast-source").forEach(source => {
-    const message = source.textContent.trim();
-    if (message) showLoginToast(message, source.dataset.kind);
-    source.remove();
-});
-
 
 // ========================================
 // ELEMENTS
@@ -797,7 +673,7 @@ loginForm.addEventListener("submit", function(event) {
         const message = [emailError, passwordError, roleError]
             .map(element => element.textContent.trim())
             .find(Boolean);
-        if (message) showLoginToast(message);
+        if (message) showAppToast(message, "error", "Login unsuccessful");
 
         const firstInvalid = [
             [emailInput, emailValid],
