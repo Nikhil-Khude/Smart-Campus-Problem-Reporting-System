@@ -26,6 +26,7 @@ LOGIN_FAILURE_LIMIT = 5
 LOGIN_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK_TIME = timedelta(minutes=15)
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
+PASSWORD_POLICY = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$")
 WORKER_SERVICE_SKILLS = (
     "Accessibility",
     "Cleaning",
@@ -526,8 +527,11 @@ def find_valid_password_reset(cursor, token, lock=False):
         return None
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     query = (
-        "SELECT reset_id, user_id FROM PASSWORD_RESET_TOKEN "
-        "WHERE token_hash = %s AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP"
+        "SELECT reset.reset_id, reset.user_id, account.role "
+        "FROM PASSWORD_RESET_TOKEN AS reset "
+        "JOIN `USER` AS account ON account.user_id = reset.user_id "
+        "WHERE reset.token_hash = %s AND reset.used_at IS NULL "
+        "AND reset.expires_at > CURRENT_TIMESTAMP"
     )
     if lock:
         query += " FOR UPDATE"
@@ -548,8 +552,14 @@ def reset_password(token):
                 token_valid=False,
                 error="This reset link is invalid or expired. Request a new one.",
             ), 410
+        admin_password_policy = reset["role"] == "ADMIN"
         if request.method == "GET":
-            return render_template("reset_password.html", token=token, token_valid=True)
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                admin_password_policy=admin_password_policy,
+            )
 
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
@@ -558,13 +568,26 @@ def reset_password(token):
                 "reset_password.html",
                 token=token,
                 token_valid=True,
+                admin_password_policy=admin_password_policy,
                 error="Password must be between 8 and 128 characters.",
+            ), 400
+        if admin_password_policy and not PASSWORD_POLICY.fullmatch(password):
+            return render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=True,
+                admin_password_policy=admin_password_policy,
+                error=(
+                    "Admin passwords must include uppercase and lowercase letters, "
+                    "a number and a special character. Spaces are not allowed."
+                ),
             ), 400
         if password != confirm_password:
             return render_template(
                 "reset_password.html",
                 token=token,
                 token_valid=True,
+                admin_password_policy=admin_password_policy,
                 error="The passwords do not match.",
             ), 400
 
