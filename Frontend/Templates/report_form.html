@@ -16,168 +16,6 @@
 
 <div class="report-form-layout">
 
-    <section class="panel report-form-panel">
-
-        <div class="form-panel-heading">
-            <div>
-                <span class="form-step">01</span>
-                <div>
-                    <h2>Issue details</h2>
-                    <p>Fields marked <span class="required">*</span> are required.</p>
-                </div>
-            </div>
-            <span class="form-estimate">About 2 minutes</span>
-        </div>
-
-        <form id="reportForm"
-              method="POST"
-              action="{{ url_for('new_report') }}"
-              enctype="multipart/form-data"
-              class="report-form figma-report-form"
-              novalidate>
-
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-            <!-- Report Title -->
-            <label>
-                Report title <span class="required">*</span>
-
-                <input type="text"
-                       name="title"
-                       maxlength="150"
-                       minlength="5"
-                       placeholder="e.g. Water leaking near the library entrance"
-                       required>
-
-                <small class="field-error" id="titleError"></small>
-            </label>
-
-            <!-- Category and Priority -->
-            <div class="form-row">
-
-                <label>
-                    Category <span class="required">*</span>
-
-                    <select name="category_id" required>
-                        <option value="">Choose a category</option>
-
-                        {% for category in categories %}
-                        <option value="{{ category.category_id }}">
-                            {{ category.category_name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-
-                    <small class="field-error" id="categoryError"></small>
-                </label>
-
-                <label>
-                    Priority <span class="required">*</span>
-
-                    <select name="severity" required>
-                        <option value="LOW">Low</option>
-                        <option value="MEDIUM" selected>Normal</option>
-                        <option value="HIGH">High</option>
-                        <option value="CRITICAL">Urgent</option>
-                    </select>
-
-                    <small class="field-error" id="severityError"></small>
-                </label>
-
-            </div>
-
-            <!-- Campus location -->
-            <label>
-                Location <span class="required">*</span>
-
-                <select name="building" required>
-                    <option value="">Select a Location</option>
-                    <option>MES Senior College</option>
-                    <option>MES IMCC Postgraduate Building</option>
-                    <option>MES Auditorium</option>
-                    <option>Library</option>
-                    <option>IMCC Campus Common Areas</option>
-                </select>
-
-                <small class="field-error" id="buildingError"></small>
-            </label>
-
-            <!-- Specific Location -->
-            <label>
-                Specific location <span class="required">*</span>
-
-                <input type="text"
-                       name="location"
-                       maxlength="100"
-                       placeholder="Floor, room, entrance or nearby landmark"
-                       required>
-
-                <small class="field-error" id="locationError"></small>
-            </label>
-
-            <!-- Description -->
-            <label>
-                Description <span class="required">*</span>
-
-                <textarea name="description"
-                          rows="6"
-                          minlength="20"
-                          maxlength="3000"
-                          placeholder="Describe what is happening and anything the team should know to find it."
-                          required></textarea>
-
-                <small class="field-error" id="descriptionError"></small>
-
-                <small>
-                    At least 20 characters. Include details that will help the campus team locate the issue.
-                </small>
-            </label>
-
-            <!-- Case Photo -->
-            <label>
-                Case photo <span class="required">*</span>
-
-                <input type="file"
-                       name="image"
-                       accept="image/png,image/jpeg,image/webp"
-                       required>
-
-                <small class="field-error" id="imageError"></small>
-
-                <small>JPG, PNG or WebP · up to 10 MB</small>
-            </label>
-
-            <!-- Urgent Safety -->
-            <label class="urgent-check">
-                <input type="checkbox" name="urgent_safety" value="yes">
-
-                <span>
-                    <strong>This issue may pose an immediate safety risk</strong>
-                    <small>For immediate danger, contact campus emergency services directly.</small>
-                </span>
-            </label>
-
-            <!-- Buttons -->
-            <div class="form-actions">
-
-                <button class="button button-light"
-                        type="button"
-                        id="saveDraft">
-                    Save for later
-                </button>
-
-                <button class="button button-primary" type="submit">
-                    Submit report <span>→</span>
-                </button>
-
-            </div>
-
-            <p class="draft-message" id="draftMessage" role="status"></p>
-
-        </form>
-
-    </section>
-
     <!-- Guidance Section -->
     <aside class="form-guidance">
 
@@ -225,6 +63,170 @@
         </div>
 
     </aside>
+
+    <section class="panel report-form-panel">
+
+        <div class="form-panel-heading">
+            <div>
+                <span class="form-step">01</span>
+                <div>
+                    <h2>Issue details</h2>
+                    <p>Fields marked <span class="required">*</span> are required.</p>
+                </div>
+            </div>
+            <span class="form-estimate">About 2 minutes</span>
+        </div>
+
+        <form id="reportForm"
+              method="POST"
+              action="{{ url_for('new_report') }}"
+              enctype="multipart/form-data"
+              class="report-form figma-report-form"
+              novalidate>
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Report Title -->
+            <label class="report-title">
+                <span>Report title <span class="required">*</span></span>
+
+                <input type="text"
+                       name="title"
+                       maxlength="150"
+                       minlength="5"
+                       placeholder="e.g. Water leaking near the library entrance"
+                       required>
+
+                <small class="field-error" id="titleError"></small>
+            </label>
+
+            <!-- Category and Priority -->
+            <div class="form-row">
+
+                <label>
+                    <span>Category <span class="required">*</span></span>
+
+                    <select name="category_id" required>
+                        <option value="">Choose a category</option>
+
+                        {% for category in categories %}
+                        <option value="{{ category.category_id }}">
+                            {{ category.category_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <small class="field-error" id="categoryError"></small>
+                </label>
+
+                <label>
+                    <span>Priority <span class="required">*</span></span>
+
+                    <select name="severity" required>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Normal</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Urgent</option>
+                    </select>
+
+                    <small class="field-error" id="severityError"></small>
+                </label>
+
+            </div>
+
+            <!-- Campus location -->
+            <label>
+                <span>Location <span class="required">*</span></span>
+
+                <select name="building" required>
+                    <option value="">Select a Location</option>
+                    <option>MES Senior College</option>
+                    <option>MES IMCC Postgraduate Building</option>
+                    <option>MES Auditorium</option>
+                    <option>Library</option>
+                    <option>IMCC Campus Common Areas</option>
+                </select>
+
+                <small class="field-error" id="buildingError"></small>
+            </label>
+
+            <!-- Specific Location -->
+            <label>
+                <span>Specific location <span class="required">*</span></span>
+
+                <input type="text"
+                       name="location"
+                       maxlength="100"
+                       placeholder="Floor, room, entrance or nearby landmark"
+                       required>
+
+                <small class="field-error" id="locationError"></small>
+            </label>
+
+            <!-- Description -->
+            <label class="report-field-description">
+                <span>Description <span class="required">*</span></span>
+
+                <textarea name="description"
+                          rows="6"
+                          minlength="20"
+                          maxlength="3000"
+                          placeholder="Describe what is happening and anything the team should know to find it."
+                          required></textarea>
+
+                <small class="field-error" id="descriptionError"></small>
+
+                <small>
+                    At least 20 characters. Include details that will help the campus team locate the issue.
+                </small>
+            </label>
+
+            <!-- Case Photo -->
+            <label class="report-photo">
+                <span>Case photo <span class="required">*</span></span>
+
+                <input type="file"
+                       name="image"
+                       accept="image/png,image/jpeg,image/webp"
+                       required>
+
+                <small class="field-error" id="imageError"></small>
+
+                <small>JPG, PNG or WebP · up to 10 MB</small>
+            </label>
+
+            <!-- Urgent Safety -->
+            <label class="urgent-check">
+                <input type="checkbox" name="urgent_safety" value="yes">
+
+                <span>
+                    <strong>This issue may pose an immediate safety risk</strong>
+                    <small>For immediate danger, contact campus emergency services directly.</small>
+                </span>
+            </label>
+
+            <!-- Buttons -->
+            <div class="form-actions">
+
+                <button class="button button-light"
+                        type="button"
+                        id="saveDraft">
+                    Save for later
+                </button>
+
+                <button class="button button-primary" type="submit">
+                    Submit report <span>→</span>
+                </button>
+
+            </div>
+
+            <p class="draft-message" id="draftMessage" role="status"></p>
+
+        </form>
+
+    </section>
+
+
 
 </div>
 

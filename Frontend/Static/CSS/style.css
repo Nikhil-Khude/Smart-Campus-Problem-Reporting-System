@@ -1698,3 +1698,71 @@ body.app-body {
         display: none;
     }
 }
+
+/* Report form layout */
+.report-form-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
+}
+.report-form-layout > .form-guidance {
+    order: 0;
+    display: grid;
+    gap: 12px;
+    padding: 17px 21px;
+}
+.report-form-layout .guidance-top {
+    display: grid;
+    grid-template-columns: 35px minmax(0, 1fr);
+    column-gap: 10px;
+    align-content: start;
+    align-items: center;
+}
+.report-form-layout .guidance-icon {
+    grid-row: 1 / 4;
+    margin: 0;
+}
+.report-form-layout .guidance-top h2 { margin: 3px 0; }
+.report-form-layout .guidance-top p { margin: 0; }
+.report-form-layout .guidance-list { margin: 0; }
+.report-form-layout .guidance-list li { padding: 9px 0; }
+.report-form-layout .emergency-note { padding: 8px 10px; }
+.report-form-layout .emergency-note br { display: none; }
+.report-form-layout .figma-report-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 14px 18px;
+}
+.report-form-layout .figma-report-form .form-row { display: contents; }
+.report-form-layout .figma-report-form > .form-actions,
+.report-form-layout .figma-report-form > .draft-message { grid-column: 1 / -1; }
+.report-form-layout .draft-message:empty { display: none; }
+
+@container (min-width: 560px) {
+    .report-form-layout .guidance-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .report-form-layout .figma-report-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .report-form-layout .figma-report-form > .report-title,
+    .report-form-layout .figma-report-form > .report-field-description {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (min-width: 850px) {
+    .report-form-layout > .form-guidance {
+        grid-template-columns: minmax(210px, .9fr) minmax(0, 2.1fr);
+        align-items: center;
+    }
+    .report-form-layout .emergency-note { grid-column: 1 / -1; }
+    .report-form-layout .figma-report-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .report-form-layout .figma-report-form > .report-title { grid-column: auto; }
+    .report-form-layout .figma-report-form > .urgent-check { grid-column: span 2; }
+}
