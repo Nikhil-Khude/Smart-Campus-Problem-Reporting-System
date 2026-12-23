@@ -152,25 +152,25 @@ html[data-theme="dark"] .theme-toggle:focus-visible { outline-color: var(--dark-
 
 /* Sidebar colors */
 .app-sidebar {
-    background: linear-gradient(160deg, #382d54 0%, #2a243f 100%);
-    border-right: 1px solid #4b3d65;
+    background: linear-gradient(160deg, #233956 0%, #1b293e 100%);
+    border-right: 1px solid #354e70;
 }
 .app-sidebar .sidebar-profile {
-    background: rgba(211, 192, 255, .08);
-    border-color: rgba(211, 192, 255, .16);
+    background: rgba(170, 203, 250, .08);
+    border-color: rgba(170, 203, 250, .17);
 }
-.app-sidebar .sidebar-label { color: #b4a6cf; }
-.app-sidebar .nav-link { color: #d5cce5; }
-.app-sidebar .nav-icon { color: #bfb0db; }
-.app-sidebar .nav-link:hover { background: #413356; color: #fff; }
+.app-sidebar .sidebar-label { color: #a9bfdc; }
+.app-sidebar .nav-link { color: #d2dff1; }
+.app-sidebar .nav-icon { color: #adc5e6; }
+.app-sidebar .nav-link:hover { background: #2c4260; color: #fff; }
 .app-sidebar .nav-link.is-active {
-    background: #4c3d6b;
+    background: #354e70;
     color: #fff;
-    box-shadow: inset 3px 0 #b6a4ff;
+    box-shadow: inset 3px 0 #aacbfa;
 }
-.app-sidebar .nav-link.is-active .nav-icon { color: #d4c7ff; }
+.app-sidebar .nav-link.is-active .nav-icon { color: #c6ddff; }
 html[data-theme="dark"] .app-sidebar {
-    background: linear-gradient(160deg, #38284d 0%, #2c213f 100%);
-    border-right-color: #4b395e;
+    background: linear-gradient(160deg, #21344e 0%, #182539 100%);
+    border-right-color: #354963;
 }
-html[data-theme="dark"] .app-sidebar .nav-link.is-active { background: #503b69; }
+html[data-theme="dark"] .app-sidebar .nav-link.is-active { background: #354e70; }
