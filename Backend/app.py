@@ -27,6 +27,15 @@ LOGIN_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK_TIME = timedelta(minutes=15)
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 PASSWORD_POLICY = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,128}$")
+WORKER_SERVICE_SKILLS = (
+    "Accessibility",
+    "Cleaning",
+    "Electrical",
+    "Grounds",
+    "IT & equipment",
+    "Plumbing",
+    "Safety",
+)
 
 app = Flask(
     __name__,
@@ -678,9 +687,21 @@ def fetch_workers(with_email=False):
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        fields = "user_id, full_name, institutional_email" if with_email else "user_id, full_name"
-        cursor.execute(f"SELECT {fields} FROM `USER` WHERE role = 'WORKER' ORDER BY full_name")
-        return cursor.fetchall()
+        fields = (
+            "staff.user_id, staff.full_name, staff.institutional_email"
+            if with_email
+            else "staff.user_id, staff.full_name"
+        )
+        cursor.execute(
+            f"SELECT {fields}, "
+            "(SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ') "
+            "FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = staff.user_id) AS service_skills "
+            "FROM `USER` AS staff WHERE staff.role = 'WORKER' ORDER BY staff.full_name"
+        )
+        workers = cursor.fetchall()
+        for worker in workers:
+            worker["service_skills"] = worker["service_skills"].split(", ") if worker["service_skills"] else []
+        return workers
     finally:
         close_db(cursor, connection)
 
@@ -833,6 +854,13 @@ def worker_setup():
             "VALUES (%s, %s, %s, 'WORKER')",
             (full_name, email, generate_password_hash(password)),
         )
+        worker_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO WORKER_SERVICE_SKILL (worker_id, service_skill) "
+            "SELECT %s, service_skill FROM WORKER_REGISTRATION_SERVICE_SKILL "
+            "WHERE registration_id = %s",
+            (worker_id, registration["registration_id"]),
+        )
         cursor.execute(
             "DELETE FROM WORKER_REGISTRATION WHERE registration_id = %s",
             (registration["registration_id"],),
@@ -857,8 +885,12 @@ def worker_setup():
 def workers_page():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
+        service_skills = list(dict.fromkeys(request.form.getlist("service_skills")))
         if len(email) > 150 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             flash("Enter a valid worker email address.", "error")
+            return redirect(url_for("workers_page"))
+        if not service_skills or any(skill not in WORKER_SERVICE_SKILLS for skill in service_skills):
+            flash("Select at least one valid service skill for this worker.", "error")
             return redirect(url_for("workers_page"))
 
         connection = cursor = None
@@ -882,8 +914,14 @@ def workers_page():
                 "INSERT INTO WORKER_REGISTRATION (institutional_email, added_by) VALUES (%s, %s)",
                 (email, session["user_id"]),
             )
+            registration_id = cursor.lastrowid
+            cursor.executemany(
+                "INSERT INTO WORKER_REGISTRATION_SERVICE_SKILL (registration_id, service_skill) "
+                "VALUES (%s, %s)",
+                [(registration_id, skill) for skill in service_skills],
+            )
             connection.commit()
-            flash("Worker email added. Ask them to choose Worker → Set Up Account and use this email.", "success")
+            flash("Worker email and service skills added. Ask them to choose Worker → Set Up Account and use this email.", "success")
         except Exception:
             if connection:
                 connection.rollback()
@@ -898,14 +936,24 @@ def workers_page():
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT user_id, full_name, institutional_email, created_at FROM `USER` "
-            "WHERE role = 'WORKER' ORDER BY full_name"
+            "SELECT staff.user_id, staff.full_name, staff.institutional_email, staff.created_at, "
+            "(SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ') "
+            "FROM WORKER_SERVICE_SKILL skill WHERE skill.worker_id = staff.user_id) AS service_skills "
+            "FROM `USER` AS staff WHERE staff.role = 'WORKER' ORDER BY staff.full_name"
         )
         workers = cursor.fetchall()
+        for worker in workers:
+            worker["service_skills"] = worker["service_skills"].split(", ") if worker["service_skills"] else []
         cursor.execute(
-            "SELECT institutional_email, created_at FROM WORKER_REGISTRATION ORDER BY created_at DESC"
+            "SELECT registration.institutional_email, registration.created_at, "
+            "(SELECT GROUP_CONCAT(skill.service_skill ORDER BY skill.service_skill SEPARATOR ', ') "
+            "FROM WORKER_REGISTRATION_SERVICE_SKILL skill "
+            "WHERE skill.registration_id = registration.registration_id) AS service_skills "
+            "FROM WORKER_REGISTRATION AS registration ORDER BY registration.created_at DESC"
         )
         pending_workers = cursor.fetchall()
+        for pending in pending_workers:
+            pending["service_skills"] = pending["service_skills"].split(", ") if pending["service_skills"] else []
         return render_template(
             "workers.html",
             workers=workers,
