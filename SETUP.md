@@ -84,7 +84,7 @@ To check the database connection manually, run `python Backend/check_db.py` afte
 
 ## Password reset links
 
-Password reset links use the SMTP settings already listed in `.env.example`. Each link expires after 30 minutes and can be used once.
+Password reset links use the SMTP settings already listed in `.env.example`. Each link expires after 30 minutes and can be used once. Set `APP_BASE_URL` to the public HTTPS origin before deployment so emails always point to the live site. Leave it blank for local testing; the link then uses the address from which the request was submitted.
 
 For a new database, `database/schema.sql` creates the reset-token table. If the database already exists, apply this migration once from the project root:
 
