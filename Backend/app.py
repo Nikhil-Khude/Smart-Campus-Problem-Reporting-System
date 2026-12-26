@@ -211,6 +211,32 @@ def send_resolution_email(recipient_email, student_name, report_id, report_title
     )
     send_smtp_message(message)
 
+def send_worker_assignment_email(worker_email, worker_name, report_id, report_title, category_name, location, due_date):
+    """Tell a worker when a campus report is assigned to their account."""
+    if not worker_email:
+        raise RuntimeError("The worker does not have an email address.")
+
+    reference = f"SC-{report_id:04d}"
+    target_date = due_date.strftime("%d %B %Y") if due_date else "To be confirmed"
+    message = EmailMessage()
+    message["Subject"] = f"New campus task assigned: {reference}"
+    message["To"] = worker_email
+    message.set_content(
+        f"Dear {worker_name},\n\n"
+        "A new campus report has been assigned to you.\n\n"
+        "Task Details:\n\n"
+        f"- Report ID: {reference}\n"
+        f"- Issue: {report_title}\n"
+        f"- Category: {category_name}\n"
+        f"- Location: {location or 'Not provided'}\n"
+        f"- Target date: {target_date}\n\n"
+        "Sign in to your Smart Campus worker account and open My tasks to review the assignment.\n\n"
+        "Regards,\n"
+        "Smart Campus Administration\n"
+        "Smart Campus Problem Reporting System"
+    )
+    send_smtp_message(message)
+
 
 def create_password_reset_token():
     """Return a one-time token and its SHA-256 digest for database storage."""
@@ -1235,14 +1261,26 @@ def assign_report(report_id):
             return redirect(url_for("report_detail", report_id=report_id))
 
     connection = cursor = None
+    assignment_email = None
+    assignment_saved = False
     try:
         connection = get_db_connection()
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT user_id FROM `USER` WHERE user_id = %s AND role = 'WORKER'", (worker_id,))
-        if not cursor.fetchone():
+        cursor.execute(
+            "SELECT user_id, full_name, institutional_email FROM `USER` "
+            "WHERE user_id = %s AND role = 'WORKER'",
+            (worker_id,),
+        )
+        worker = cursor.fetchone()
+        if not worker:
             flash("That worker account is not available.", "error")
             return redirect(url_for("dashboard"))
-        cursor.execute("SELECT status FROM PROBLEM_REPORT WHERE report_id = %s", (report_id,))
+        cursor.execute(
+            "SELECT report.status, report.title, report.location, category.category_name "
+            "FROM PROBLEM_REPORT report JOIN CATEGORY category ON category.category_id = report.category_id "
+            "WHERE report.report_id = %s",
+            (report_id,),
+        )
         report = cursor.fetchone()
         if not report or not can_transition_status(report["status"], "ASSIGNED", "ADMIN"):
             flash("This report cannot be assigned.", "error")
@@ -1267,7 +1305,16 @@ def assign_report(report_id):
         cursor.execute("UPDATE PROBLEM_REPORT SET status = 'ASSIGNED' WHERE report_id = %s", (report_id,))
         record_status_change(cursor, report_id, session["user_id"], report["status"], "ASSIGNED", "Assigned to a campus worker")
         connection.commit()
-        flash("Report assigned to the worker.", "success")
+        assignment_saved = True
+        assignment_email = {
+            "worker_id": worker["user_id"],
+            "worker_email": worker["institutional_email"],
+            "worker_name": worker["full_name"],
+            "report_title": report["title"],
+            "category_name": report["category_name"],
+            "location": report["location"],
+            "due_date": due_at,
+        }
     except Exception:
         if connection:
             connection.rollback()
@@ -1275,6 +1322,28 @@ def assign_report(report_id):
         flash("Could not assign this report.", "error")
     finally:
         close_db(cursor, connection)
+
+    if assignment_saved and assignment_email:
+        try:
+            send_worker_assignment_email(
+                assignment_email["worker_email"],
+                assignment_email["worker_name"],
+                report_id,
+                assignment_email["report_title"],
+                assignment_email["category_name"],
+                assignment_email["location"],
+                assignment_email["due_date"],
+            )
+        except Exception:
+            app.logger.exception("Worker assignment email could not be sent")
+            flash("Report assigned, but the worker email could not be sent. Check the SMTP settings.", "error")
+        else:
+            try:
+                record_email_notification(report_id, assignment_email["worker_id"])
+            except Exception:
+                app.logger.exception("Worker email sent, but its notification record could not be saved")
+            flash("Report assigned and the worker was notified by email.", "success")
+
     return redirect(url_for("report_detail", report_id=report_id))
 
 
@@ -1322,7 +1391,7 @@ def update_assignment_status(assignment_id):
         completion_photo = request.files.get("completion_photo")
         completion_image_path = None
         if next_status == "COMPLETED" and not (completion_photo and completion_photo.filename):
-            flash("Add a completion photo before marking the task resolved.", "error")
+            flash("Add a resolution photo before marking the task resolved.", "error")
             return redirect(url_for("report_detail", report_id=report_id))
 
         if next_status == "COMPLETED":
