@@ -1,79 +1,108 @@
 # Smart Campus Problem Reporting System
 
-A campus maintenance portal for students to report problems and for staff to review, assign, and resolve them. Built with Flask, MySQL, and server-rendered HTML.
+A web application for reporting and managing campus maintenance issues. Students can submit reports and follow their progress, while administrators review and assign work and campus workers update assigned reports.
 
 ## Features
 
-- Students can register, submit reports with photos, and track their status.
-- Administrators can review reports, assign workers, and manage worker service skills.
-- Workers can update assigned work and provide a completion photo.
-- Report details show status history. The portal also includes notifications, profiles, and password reset links.
-- Optional email delivery notifies students when their reports are resolved.
+- Student, worker, and administrator accounts with role-based access.
+- Issue reports with required photos, category, location, and description.
+- Report review, worker assignment, due dates, and status history.
+- Worker service-skill profiles and completion-photo uploads.
+- In-app notifications, unread indicators, and profile pages.
+- Password reset and email notifications when SMTP is configured.
+- Light and dark themes.
+- Image validation, CSRF protection, and temporary login lockouts after repeated failures.
 
-## Requirements
+## Technology
 
 - Python 3.11 or newer
+- Flask
 - MySQL 8 or newer
+- HTML, CSS, and JavaScript
 
-## Local setup
+## Setup
 
-Run these commands from the project root.
+### 1. Create a virtual environment and install packages
 
-1. Create and activate a virtual environment, then install dependencies.
+From the project root:
 
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r Backend/requirements.txt
-   ```
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r Backend/requirements.txt
+```
 
-   On macOS or Linux, activate with `source .venv/bin/activate`.
+On macOS or Linux, activate the environment with:
 
-2. Copy `.env.example` to `.env` and fill in the MySQL settings. Set `SECRET_KEY` to a random value of at least 32 characters. You can generate one with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep `COOKIE_SECURE=0` for local HTTP.
+```bash
+source .venv/bin/activate
+```
 
-3. Initialize the database.
+### 2. Configure environment variables
 
-   ```bash
-   mysql -u your_mysql_user -p < database/schema.sql
-   ```
+Copy `.env.example` to `.env`:
 
-   In PowerShell, you can instead run the SQL file in MySQL Workbench. See [SETUP.md](SETUP.md) for migrations for existing databases.
+```powershell
+Copy-Item .env.example .env
+```
 
-4. Create staff accounts. The scripts prompt for passwords.
+Set a strong `SECRET_KEY` (at least 32 characters) and fill in the MySQL connection settings in `.env`. Generate a key with:
 
-   ```bash
-   python Backend/create_staff.py --name "Campus Admin" --email admin@campus.edu --role ADMIN
-   python Backend/create_staff.py --name "Maintenance Worker" --email worker@campus.edu --role WORKER
-   ```
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
 
-5. Start the app.
+Keep `.env` private and do not commit it. To enable password-reset, worker-assignment, and report-resolution emails, also configure the SMTP settings in `.env`. See [SETUP.md](SETUP.md) for details and database migration instructions.
 
-   ```bash
-   python Backend/app.py
-   ```
+### 3. Create the database
 
-   Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Public registration creates student accounts.
+Create the tables and seed the default report categories from the project root:
 
-## Email configuration
+```bash
+mysql -u your_mysql_user -p < database/schema.sql
+```
 
-For resolution emails and password reset links, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM` in `.env`. Set `APP_BASE_URL` to the public HTTPS origin for deployed instances.
+If you are upgrading an existing database, apply the required migration files listed in [SETUP.md](SETUP.md). Do not rerun migrations that your database already has unless their instructions say they are safe to rerun.
 
-## Project structure
+### 4. Create an administrator account
 
-- `Backend/` — Flask application, database connections, staff tools, and tests
-- `Frontend/Templates/` — HTML templates
-- `Frontend/Static/` — CSS, JavaScript, and images
-- `database/` — schema and migrations
-- `Uploads/` — locally stored report photos
+Use the staff script to create the first administrator account. Replace the example name and email with the actual administrator's details; the script securely prompts for a password:
 
-## Development checks
+```bash
+python Backend/create_staff.py --name "Administrator name" --email admin@your-campus.edu --role ADMIN
+```
+
+To add a worker, sign in as an administrator, open **Campus workers**, approve their institutional email, and choose their service skills. The worker then opens **Set up worker account** and registers with that exact email, their name, and a password.
+### 5. Start the application
+
+```bash
+python Backend/app.py
+```
+
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+
+## Run checks
+
+Install the development tools and run the automated checks:
 
 ```bash
 pip install -r Backend/requirements-dev.txt
 ruff check Backend
 pytest Backend/tests
+python -m py_compile Backend/app.py Backend/db.py Backend/create_staff.py
 ```
 
-The test suite does not require a running MySQL server. To check the configured database connection, run `python Backend/check_db.py`.
+## Project layout
 
-See [SETUP.md](SETUP.md) for additional setup and migration details.
+```text
+Backend/                 Flask application, database helpers, and staff account script
+Frontend/Templates/      HTML templates
+Frontend/Static/         CSS and JavaScript assets
+database/                MySQL schema and migration scripts
+Uploads/                 Validated report and completion photos (created at runtime)
+.env.example             Environment variable template
+SETUP.md                 Detailed setup and migration notes
+```
+
+For a database connection check, finish the environment and schema setup, then run `python Backend/check_db.py`.
+
