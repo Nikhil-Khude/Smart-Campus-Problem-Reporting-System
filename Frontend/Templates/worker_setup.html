@@ -12,6 +12,22 @@
         .worker-field-error { display: block; color: #dc2626; font-size: 12px; margin-top: 5px; }
         .worker-field-error:empty { display: none; }
         .worker-validation-invalid { border: 1.5px solid #dc2626 !important; outline: none !important; box-shadow: 0 0 0 2px rgba(220,38,38,.08) !important; }
+        #workerSetupForm .password-wrapper { border-radius: 12px; }
+        #workerSetupForm .password-wrapper.invalid {
+            border: 1.5px solid #dc2626 !important;
+            border-radius: 12px !important;
+            outline: none !important;
+            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.08) !important;
+            overflow: hidden;
+        }
+        #workerSetupForm .password-wrapper.invalid input,
+        #workerSetupForm .password-wrapper.invalid input:focus,
+        #workerSetupForm .password-wrapper.invalid input:focus-visible {
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+        }
     </style>
     {% include '_toast_notifications.html' %}
     <script defer src="{{ url_for('static', filename='JS/button-tooltips.js') }}"></script>
@@ -58,7 +74,8 @@
                 {% if error %}<div class="server-message error-message" data-app-toast="error" data-toast-title="Please check your details">{{ error }}</div>{% endif %}
                 <div class="form-group">
                     <label for="full_name" class="field-label">Full name</label>
-                    <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" autocomplete="name">
+                    <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" autocomplete="name" required>
+                    <small class="field-error" id="nameError"></small>
                 </div>
                 <div class="form-group">
                     <label for="email" class="field-label">Assigned email</label>
@@ -79,7 +96,6 @@
                     <label for="confirm_password" class="field-label">Confirm password</label>
                     <div class="password-wrapper">
                         <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password" required>
-                    <small class="worker-field-error" id="workerConfirmError"></small>
                         <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false" data-password-target="confirm_password">
                             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
@@ -97,21 +113,20 @@
 
 <script>
 const workerSetupForm = document.getElementById("workerSetupForm");
+const nameInput = document.getElementById("full_name");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const confirmInput = document.getElementById("confirm_password");
 
 function showWorkerError(input, errorId, message) {
     const errorElement = document.getElementById(errorId);
-    const passwordWrapper = input.type === "password"
-        ? input.closest(".password-wrapper")
-        : null;
+    const passwordWrapper = input.closest(".password-wrapper");
 
     errorElement.textContent = message;
     errorElement.classList.toggle("show", Boolean(message));
 
     if (passwordWrapper) {
-        passwordWrapper.classList.toggle("worker-validation-invalid", Boolean(message));
+        passwordWrapper.classList.toggle("invalid", Boolean(message));
     } else {
         input.classList.toggle("worker-validation-invalid", Boolean(message));
     }
@@ -120,6 +135,11 @@ function showWorkerError(input, errorId, message) {
     else input.removeAttribute("aria-invalid");
 
     return !message;
+}
+
+function validateWorkerName() {
+    const message = nameInput.value.trim() ? "" : "Full name is required.";
+    return showWorkerError(nameInput, "nameError", message);
 }
 
 function validateWorkerEmail() {
@@ -153,6 +173,7 @@ function validateWorkerConfirm() {
 }
 
 const workerValidators = [
+    [nameInput, validateWorkerName],
     [emailInput, validateWorkerEmail],
     [passwordInput, validateWorkerPassword],
     [confirmInput, validateWorkerConfirm]
