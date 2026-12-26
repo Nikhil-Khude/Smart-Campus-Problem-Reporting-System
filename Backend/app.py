@@ -973,8 +973,6 @@ def worker_setup():
     password = request.form.get("password", "")
     confirm_password = request.form.get("confirm_password", "")
 
-    if not 2 <= len(full_name) <= 100:
-        return render_template("worker_setup.html", error="Enter a valid full name (2–100 characters).")
     if len(email) > 150 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         return render_template("worker_setup.html", error="Enter a valid email address.")
     if not 8 <= len(password) <= 128:
