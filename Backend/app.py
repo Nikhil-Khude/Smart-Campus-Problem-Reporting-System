@@ -793,7 +793,7 @@ def dashboard():
 def report_center():
     role = session["role"]
     search = request.args.get("q", "").strip()[:100]
-    status = request.args.get("status", "").upper()
+    status = request.args.get("status", "").strip().upper()
     try:
         reports = fetch_reports(role, session["user_id"], search, status)
         default_title = {"STUDENT": "My reports", "ADMIN": "All reports", "WORKER": "My tasks"}[role]
@@ -1182,7 +1182,8 @@ def new_report():
         connection = get_db_connection()
         cursor = connection.cursor()
         cursor.execute(
-            "INSERT INTO PROBLEM_REPORT (user_id, category_id, title, description, severity, location) VALUES (%s, %s, %s, %s, %s, %s)",
+            "INSERT INTO PROBLEM_REPORT (user_id, category_id, title, description, severity, location, status) "
+            "VALUES (%s, %s, %s, %s, %s, %s, 'SUBMITTED')",
             (session["user_id"], category_id, title, description, severity, location or None),
         )
         report_id = cursor.lastrowid
