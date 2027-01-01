@@ -148,6 +148,19 @@ html[data-theme="dark"] .app-toast.is-info .app-toast-title { color: var(--dark-
 html[data-theme="dark"] .app-toast.is-warning .app-toast-title { color: #f4cf8a; }
 html[data-theme="dark"] .app-toast-close { color: var(--dark-muted); }
 html[data-theme="dark"] .theme-toggle:focus-visible { outline-color: var(--dark-accent); }
+html[data-theme="dark"] .worker-dialog .worker-skill-option {
+    color: var(--dark-text);
+    background: var(--dark-input);
+    border-color: var(--dark-border);
+}
+html[data-theme="dark"] .worker-dialog .worker-skill-option:has(input:checked) {
+    color: #e7e1ff;
+    background: #353053;
+    border-color: var(--dark-accent);
+}
+html[data-theme="dark"] .worker-dialog .worker-skill-help {
+    color: var(--dark-muted);
+}
 
 
 /* Sidebar colors */

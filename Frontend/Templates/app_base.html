@@ -46,7 +46,7 @@
             {% elif role == 'ADMIN' %}
                 <a class="nav-link {{ 'is-active' if page == 'overview' else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span>Overview</a>
                 <a class="nav-link {{ 'is-active' if page == 'reports' else '' }}" href="{{ url_for('report_center') }}"><span class="nav-icon">▤</span>All reports</a>
-                <a class="nav-link {{ 'is-active' if page == 'progress' else '' }}" href="{{ url_for('report_center', status='IN_PROGRESS') }}"><span class="nav-icon">◷</span>Progress monitor</a>
+                <a class="nav-link {{ 'is-active' if page == 'progress' else '' }}" href="{{ url_for('report_center', status='OPEN') }}"><span class="nav-icon">◷</span>Progress monitor</a>
                 <a class="nav-link {{ 'is-active' if page == 'workers' else '' }}" href="{{ url_for('workers_page') }}"><span class="nav-icon">♙</span>Workers</a>
             {% else %}
                 <a class="nav-link {{ 'is-active' if page == 'overview' else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span>Overview</a>

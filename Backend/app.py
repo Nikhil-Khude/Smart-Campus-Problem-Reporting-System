@@ -678,7 +678,9 @@ def fetch_reports(role, user_id, search="", status=""):
                 params.append(status)
         else:
             allowed_statuses = {"SUBMITTED", "UNDER_REVIEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "REJECTED"}
-            if status in allowed_statuses:
+            if role == "ADMIN" and status == "OPEN":
+                conditions.append("r.status IN ('SUBMITTED', 'UNDER_REVIEW', 'ASSIGNED', 'IN_PROGRESS')")
+            elif status in allowed_statuses:
                 conditions.append("r.status = %s")
                 params.append(status)
         where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
@@ -797,8 +799,8 @@ def report_center():
         default_title = {"STUDENT": "My reports", "ADMIN": "All reports", "WORKER": "My tasks"}[role]
         return render_template(
             "report_center.html", full_name=session["full_name"], role=role, reports=reports,
-            workers=[], stats=report_stats(reports), page="progress" if status == "IN_PROGRESS" else "reports",
-            page_title="Progress monitor" if status == "IN_PROGRESS" else default_title,
+            workers=[], stats=report_stats(reports), page="progress" if role == "ADMIN" and status == "OPEN" else "reports",
+            page_title="Progress monitor" if role == "ADMIN" and status == "OPEN" else default_title,
             search=search, selected_status=status,
         )
     except Exception:
